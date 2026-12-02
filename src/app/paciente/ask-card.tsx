@@ -72,7 +72,7 @@ export function AskCard({
       setResult(data);
       setQuestion("");
       // Se guarda solo en las conversaciones del paciente: enfermería no la ve (el panel oculta "sistema").
-      // Si le preocupa, el paciente puede contárselo a su enfermera desde la respuesta.
+      // Si le preocupa, el paciente puede contárselo a enfermería desde la respuesta.
       const about = isOther ? medicine.trim() : DRUGS[target]?.name;
       await store.addMessage({
         patientId: patient.id,
@@ -94,8 +94,8 @@ export function AskCard({
         <div className={cn("flex flex-col gap-2 rounded-2xl p-4", result.shouldReport ? "bg-ambar-tint" : "bg-paper")}>
           <p className="leading-snug">
             {result.shouldReport
-              ? "Si esto te está pasando, cuéntaselo a tu enfermera."
-              : "Esta respuesta no le llega a tu enfermera. Si te preocupa, cuéntaselo."}
+              ? "Si esto te está pasando, cuéntaselo al equipo de enfermería."
+              : "Esta respuesta no le llega al equipo de enfermería. Si te preocupa, cuéntaselo."}
           </p>
           <button
             onClick={() => onReport(asked)}
@@ -104,7 +104,7 @@ export function AskCard({
               result.shouldReport ? "bg-brand text-white" : "border-2 border-brand bg-surface text-brand",
             )}
           >
-            Contárselo a mi enfermera
+            Contárselo a enfermería
           </button>
         </div>
         {result.source && (

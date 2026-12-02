@@ -168,7 +168,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="mt-5 text-lg leading-relaxed text-muted md:mb-8">
-                  Di si estás bien o cuéntale a tu enfermera qué te pasa, hablando o escribiendo, y pregunta tus dudas sobre el
+                  Di si estás bien o cuéntale a enfermería qué te pasa, hablando o escribiendo, y pregunta tus dudas sobre el
                   medicamento.
                 </p>
                 <span className="mt-6 flex items-center justify-between gap-3 rounded-xl bg-brand px-5 py-3.5 font-display text-lg font-bold text-white group-hover:bg-ink md:mt-auto md:pt-3.5">

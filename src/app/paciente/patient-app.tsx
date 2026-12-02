@@ -171,7 +171,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           <p className="text-xl leading-snug">
             {now
               ? "Lo que nos cuentas no puede esperar. Llama al 112 o ve a urgencias."
-              : "Tu enfermera ya tiene el aviso y te llamará hoy. Ten el teléfono cerca."}
+              : "El equipo de enfermería ya tiene el aviso y te llamará hoy. Ten el teléfono cerca."}
           </p>
           {now && oral && (
             <p className="text-xl leading-snug">No tomes la siguiente dosis hasta hablar con tu equipo.</p>
@@ -214,8 +214,8 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           <h1 className="font-display text-3xl font-bold">Gracias, {firstName}</h1>
           <p className="text-xl leading-snug">
             {lastSent.triage.level === "ambar"
-              ? "Tu enfermera lo revisará y te dirá algo en uno o dos días. Te escribirá aquí o te llamará."
-              : "Lo hemos apuntado en tu calendario y se lo hemos enviado a tu enfermera."}
+              ? "El equipo de enfermería lo revisará y te dirá algo en uno o dos días. Te escribirá aquí o te llamará."
+              : "Lo hemos apuntado en tu calendario y se lo hemos enviado al equipo de enfermería."}
           </p>
           {heard}
         </section>
@@ -239,7 +239,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
             <Stethoscope className="size-5" />
           </span>
           <span>
-            <span className="block font-bold leading-tight">Tu enfermera</span>
+            <span className="block font-bold leading-tight">Enfermería</span>
             <span className="block text-base text-muted">Cuéntanos qué te pasa</span>
           </span>
         </header>
@@ -294,7 +294,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
             <button
               onClick={sendChat}
               disabled={sending}
-              aria-label="Enviar a mi enfermera"
+              aria-label="Enviar a enfermería"
               className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-40"
             >
               <Send className="size-6" aria-hidden />
@@ -319,7 +319,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
         </div>
         {speech.listening && (
           <button onClick={sendChat} className="mx-3 mb-3 min-h-14 rounded-full bg-brand text-lg font-bold text-white">
-            Enviar a mi enfermera
+            Enviar a enfermería
           </button>
         )}
       </div>
@@ -375,7 +375,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           <h2 id="como-estas" className="font-display text-2xl font-bold">
             ¿Cómo te encuentras hoy?
           </h2>
-          <p className="mt-1 text-lg text-muted">Tu enfermera lo verá.</p>
+          <p className="mt-1 text-lg text-muted">Enfermería lo verá.</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
           <FeelingButton
@@ -501,7 +501,7 @@ function NurseNews({ message, tone }: { message: Message; tone?: "rojo" }) {
       aria-live="polite"
       className={cn("rounded-2xl p-5", tone === "rojo" ? "bg-white text-ink" : "border-2 border-brand bg-brand-tint")}
     >
-      <h2 className="font-display text-xl font-bold">Tu enfermera te ha escrito</h2>
+      <h2 className="font-display text-xl font-bold">Enfermería te ha escrito</h2>
       <p className="mt-2 text-xl leading-snug whitespace-pre-line">{message.body}</p>
       <p className="mt-2 text-base text-muted">{relativeTime(message.createdAt)}</p>
     </section>

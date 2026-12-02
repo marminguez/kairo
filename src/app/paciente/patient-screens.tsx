@@ -142,7 +142,7 @@ export function Conversations({ reports, messages, onHome }: { reports: Report[]
       <BackButton onClick={onHome} />
       <h1 className="font-display text-3xl font-bold">Tus conversaciones</h1>
       {days.length === 0 ? (
-        <p className="text-lg text-muted">Aquí verás lo que nos cuentes y lo que te responda tu enfermera.</p>
+        <p className="text-lg text-muted">Aquí verás lo que nos cuentes y lo que te responda enfermería.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {days.map(([k, items]) => {
@@ -213,7 +213,7 @@ export function DayConversation({ label, items }: { label: string; items: Item[]
             >
               {it.message.body}
               <span className={cn("mt-1 block text-base", it.message.sender === "paciente" ? "text-white/85" : "text-muted")}>
-                {it.message.sender === "enfermeria" ? "Tu enfermera" : it.message.sender === "sistema" ? "Prospecto oficial" : "Tú"} ·{" "}
+                {it.message.sender === "enfermeria" ? "Enfermería" : it.message.sender === "sistema" ? "Prospecto oficial" : "Tú"} ·{" "}
                 {TIME.format(new Date(it.at))}
               </span>
             </li>

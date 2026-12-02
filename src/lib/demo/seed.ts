@@ -164,7 +164,7 @@ export function buildMessages(today = new Date()): Message[] {
       patientId: DEMO_PATIENT_ID,
       createdAt: at(4, 2),
       sender: "enfermeria",
-      body: "Hola Antonio, vemos que el sabor metálico va y viene. Es habitual con sunitinib: prueba con cubiertos de plástico y caramelos sin azúcar. Seguimos atentas.",
+      body: "Hola Antonio, vemos que el sabor metálico va y viene. Es habitual con sunitinib: prueba con cubiertos de plástico y caramelos sin azúcar. Seguimos pendientes de ti.",
     },
   ];
 }

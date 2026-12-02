@@ -150,7 +150,7 @@ const DESIGN = [
   },
   {
     decision: "El panel está pensado para enfermería",
-    why: "En los ensayos, las alertas llegaban sobre todo a enfermeras y gestores de casos, que son quienes ya llevan el manejo de síntomas y la coordinación. En el estudio de 2016, enfermería actuó con frecuencia a partir de las alertas.",
+    why: "En los ensayos, las alertas llegaban sobre todo a enfermería y a gestión de casos, que son quienes ya llevan el manejo de síntomas y la coordinación. En el estudio de 2016, enfermería actuó con frecuencia a partir de las alertas.",
     refs: [1, 4],
   },
   {
