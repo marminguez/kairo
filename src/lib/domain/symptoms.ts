@@ -11,8 +11,9 @@ export interface SymptomDef {
   redFlag?: boolean;
 }
 
-// Subconjunto de síntomas frecuentes con inhibidores de tirosina quinasa orales
-// (sunitinib, pazopanib, cabozantinib, axitinib) más síntomas de alarma.
+// Síntomas frecuentes con los tratamientos del cáncer renal avanzado (inhibidores de tirosina quinasa orales,
+// everolimus, belzutifán e inmunoterapia) más síntomas de alarma. Los grados siguen PRO-CTCAE/CTCAE y la
+// herramienta de triaje telefónico de UKONS (versión 3). Las fuentes de cada regla están en /reglas.
 export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   diarrea: {
     id: "diarrea",
@@ -125,6 +126,40 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
     patientWords: ["pecho", "opresión", "dolor torácico"],
     redFlag: true,
     grades: { 1: "Dolor u opresión en el pecho" },
+  },
+  dolor: {
+    id: "dolor",
+    label: "Dolor",
+    patientWords: ["dolor de espalda", "dolor de tripa", "dolor de barriga", "dolor de estomago", "dolor de estómago", "dolor de huesos", "me duelen los huesos", "me duele la espalda", "me duele la barriga"],
+    grades: {
+      1: "Leve, no interfiere en la vida diaria",
+      2: "Moderado, interfiere en la vida diaria",
+      3: "Intenso, le impide hacer vida normal",
+      4: "Intenso e incapacitante",
+    },
+  },
+  confusion: {
+    id: "confusion",
+    label: "Confusión o convulsiones",
+    patientWords: ["confundido", "confundida", "desorientado", "desorientada", "convulsion", "convulsión", "no sé dónde estoy", "se me va la cabeza"],
+    redFlag: true,
+    grades: { 1: "Confusión, desorientación, somnolencia anormal o convulsiones nuevas" },
+  },
+  vision: {
+    id: "vision",
+    label: "Alteración de la vista",
+    patientWords: ["veo borroso", "vista borrosa", "no veo bien", "visión", "vision", "veo doble", "pierdo la vista"],
+    redFlag: true,
+    grades: { 1: "Visión borrosa, doble o pérdida de visión nueva" },
+  },
+  ictericia: {
+    id: "ictericia",
+    label: "Ojos amarillos u orina oscura",
+    patientWords: ["ojos amarillos", "blanco de los ojos amarillo", "orina oscura", "orina muy oscura", "pis oscuro", "color coñac", "heces blancas", "heces claras"],
+    redFlag: true,
+    grades: {
+      1: "Ojos amarillos, orina oscura o heces muy claras. La piel amarillenta sin ojos amarillos es un efecto conocido del sunitinib y NO cuenta aquí",
+    },
   },
 };
 

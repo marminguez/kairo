@@ -21,6 +21,9 @@ const Output = z.object({
   temperature: z.number().nullable().describe("Temperatura en ºC si la menciona, si no null"),
   systolic: z.number().nullable().describe("Tensión sistólica en mmHg si la menciona, si no null"),
   diastolic: z.number().nullable().describe("Tensión diastólica en mmHg si la menciona, si no null"),
+  missedDose: z
+    .boolean()
+    .describe("true si el paciente dice que ha dejado, olvidado o se ha saltado tomas de su tratamiento oncológico"),
 });
 
 function catalog() {
@@ -42,6 +45,9 @@ Reglas:
 - Elige el grado cuya descripción encaje mejor con lo que cuenta. Ante la duda entre dos grados, elige el más alto: es más seguro que lo revise un profesional.
 - "evidence" debe ser un fragmento literal y breve del texto del paciente.
 - Interpreta expresiones coloquiales: "cada dos por tres" o "no salgo del baño" en diarrea indican muchas deposiciones; "no me tengo en pie" indica cansancio que impide cuidarse.
+- "missedDose" es true solo si el paciente dice que no se ha tomado, ha dejado o se ha saltado su tratamiento oncológico.
+- "ictericia" es solo para ojos amarillos, orina muy oscura o heces muy claras. La piel o las manos amarillentas sin ojos amarillos son un efecto conocido del sunitinib: no las registres como ictericia.
+- "dolor" es para dolores que no sean de cabeza ni de pecho (espalda, barriga, huesos…). Si el dolor es en el pecho, usa dolor_toracico; si es de cabeza, cefalea.
 - Tensión en formato español: "18,4 de alta y 11 de baja" significa 184/110 mmHg. "16/10" significa 160/100 mmHg.
 - No des consejos ni diagnósticos. Solo extraes datos; las alertas las decide un sistema de reglas aparte y un profesional sanitario.
 
@@ -78,6 +84,7 @@ export async function extractWithAI(
     measurements.systolic = out.systolic;
     measurements.diastolic = out.diastolic;
   }
+  if (out.missedDose) measurements.missedDose = true;
   return {
     symptoms: out.symptoms
       .filter((s) => s.grade > 0)

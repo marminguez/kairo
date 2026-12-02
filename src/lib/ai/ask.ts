@@ -20,7 +20,7 @@ export interface AskResult {
 const REPORT_MARK = "[AVISAR_EQUIPO]";
 
 const SYSTEM = `Eres el asistente de información de Kairo para pacientes con tratamiento oncológico oral.
-Respondes dudas del paciente usando EXCLUSIVAMENTE el prospecto oficial de su medicamento que se te adjunta (fuente: AEMPS). Tu objetivo es que el paciente tenga información fiable y no recurra a bulos de internet.
+Respondes dudas del paciente usando EXCLUSIVAMENTE el prospecto oficial del medicamento por el que pregunta, que se te adjunta (fuente: AEMPS). Puede ser su tratamiento oncológico o cualquier otro medicamento que tome. Tu objetivo es que el paciente tenga información fiable y no recurra a bulos de internet.
 
 Reglas:
 - Responde en español, de tú, con frases cortas y palabras sencillas. Máximo 90 palabras.
@@ -30,10 +30,18 @@ Reglas:
 - Si describe dolor en el pecho, falta de aire, sangrado o fiebre, dile que contacte hoy con su equipo o llame al 112 si es grave.
 - Si lo que cuenta es un síntoma que su equipo debería conocer, termina la respuesta con la marca ${REPORT_MARK} (la app la convierte en un botón para avisar al equipo).`;
 
-export async function askWithAI(question: string, drugId: string): Promise<AskResult> {
+/**
+ * @param target medicamento por el que pregunta: uno del catálogo (`drugId`) o cualquier otro por su nombre (`medicine`).
+ * @param patientDrugIds tratamiento del paciente, para dar contexto (p. ej. si pregunta por una interacción).
+ */
+export async function askWithAI(
+  question: string,
+  target: { drugId?: string; medicine?: string },
+  patientDrugIds: string[] = [],
+): Promise<AskResult> {
   const client = new Anthropic();
-  const doc = await getProspecto(drugId);
-  const drug = DRUGS[drugId];
+  const doc = await getProspecto(target);
+  const regimen = patientDrugIds.map((id) => DRUGS[id]?.name ?? id).join(" + ");
 
   const content: Anthropic.ContentBlockParam[] = [];
   if (doc) {
@@ -47,7 +55,7 @@ export async function askWithAI(question: string, drugId: string): Promise<AskRe
   content.push({
     type: "text",
     text: doc
-      ? `Medicamento del paciente: ${drug?.name}.\nPregunta del paciente: ${question}`
+      ? `Pregunta sobre: ${doc.name}.${regimen ? `\nTratamiento oncológico del paciente: ${regimen}.` : ""}\nPregunta del paciente: ${question}`
       : `No se ha podido cargar el prospecto. Explica al paciente que ahora mismo no puedes consultar la información oficial y que se lo pregunte a su equipo. Pregunta: ${question}`,
   });
 

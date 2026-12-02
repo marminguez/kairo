@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand";
 import { DayStrip } from "@/components/day-strip";
 import { AskCard } from "./ask-card";
 import { DEMO_PATIENT_ID } from "@/lib/demo/seed";
-import { DRUGS } from "@/lib/domain/drugs";
+import { DRUGS, hasImmunotherapy, regimenName } from "@/lib/domain/drugs";
 import { summarize } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
 import { triage } from "@/lib/domain/triage";
@@ -41,7 +41,6 @@ export function PatientApp() {
   if (!patient) return <p className="p-6">No encontramos a este paciente. Revisa el enlace.</p>;
 
   const s = summarize(patient, data.reports);
-  const drug = DRUGS[patient.drugId];
   const firstName = patient.name.split(" ")[0];
   const messages = data.messages.filter((m) => m.patientId === patient.id);
 
@@ -57,7 +56,9 @@ export function PatientApp() {
       });
       if (!res.ok) throw new Error();
       const { symptoms, measurements, engine } = (await res.json()) as ExtractResponse;
-      const result = triage(symptoms, measurements, s.reports);
+      const result = triage(symptoms, measurements, s.reports, undefined, new Date(), {
+        immunotherapy: hasImmunotherapy(patient!),
+      });
       const report = await store.addReport({
         patientId: patient!.id,
         source,
@@ -93,7 +94,7 @@ export function PatientApp() {
         <Logo className="h-6 text-brand" />
         <h1 className="mt-6 font-display text-3xl font-bold">Hola, {firstName}</h1>
         <p className="mt-2 text-lg leading-snug text-muted">
-          Día {s.dayOfCycle} de tu tratamiento con {drug?.name ?? patient.drugId}.
+          Día {s.dayOfCycle} de tu tratamiento con {regimenName(patient)}.
           <br />
           Próxima cita en {s.daysToVisit} días con {patient.oncologist}.
         </p>

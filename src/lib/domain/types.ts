@@ -18,7 +18,11 @@ export type SymptomId =
   | "cefalea"
   | "sangrado"
   | "disnea"
-  | "dolor_toracico";
+  | "dolor_toracico"
+  | "dolor"
+  | "confusion"
+  | "vision"
+  | "ictericia";
 
 export interface SymptomEntry {
   id: SymptomId;
@@ -27,12 +31,15 @@ export interface SymptomEntry {
   evidence?: string;
 }
 
+/** Mediciones y datos que declara el paciente al contar cómo está. */
 export interface Measurements {
   /** Temperatura en ºC */
   temperature?: number;
   /** Tensión arterial sistólica / diastólica en mmHg */
   systolic?: number;
   diastolic?: number;
+  /** El paciente dice que ha dejado o se ha saltado tomas del tratamiento. */
+  missedDose?: boolean;
 }
 
 export interface Patient {
@@ -42,6 +49,8 @@ export interface Patient {
   sex: "F" | "M";
   diagnosis: string;
   drugId: string;
+  /** Otros tratamientos oncológicos del mismo esquema (p. ej. inmunoterapia intravenosa junto al fármaco oral). */
+  coDrugIds?: string[];
   dose: string;
   /** Fecha de inicio del ciclo actual (ISO yyyy-mm-dd) */
   cycleStart: string;

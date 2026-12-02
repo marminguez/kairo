@@ -78,3 +78,68 @@ describe("persistencia combinada", () => {
     expect(r.reasons[0].text).toBe("Diarrea grado 2, 3 días seguidos");
   });
 });
+
+describe("reglas nuevas (UKONS, CTCAE, fichas técnicas)", () => {
+  it("fiebre desde 37,5 ºC y temperatura baja por debajo de 36 ºC", () => {
+    expect(triage([], { temperature: 37.5 }, [], undefined, NOW).level).toBe("rojo");
+    expect(triage([], { temperature: 37.4 }, [], undefined, NOW).level).toBe("verde");
+    const low = triage([], { temperature: 35.8 }, [], undefined, NOW);
+    expect(low.level).toBe("rojo");
+    expect(low.reasons[0].rule).toBe("hipotermia");
+  });
+
+  it("dos ámbar a la vez se escalan a rojo", () => {
+    const r = triage([{ id: "diarrea", grade: 2 }, { id: "mano_pie", grade: 2 }], {}, [], undefined, NOW);
+    expect(r.level).toBe("rojo");
+    expect(r.reasons[0].rule).toBe("escalado.ambar");
+    expect(r.reasons.filter((x) => x.level === "ambar")).toHaveLength(2);
+  });
+
+  it("la persistencia de un síntoma leve no cuenta para el escalado", () => {
+    const h = [1, 2].map((d) => ({ createdAt: daysAgo(d), symptoms: [{ id: "nauseas" as const, grade: 1 as const }] }));
+    const r = triage([{ id: "nauseas", grade: 1 }, { id: "fatiga", grade: 2 }], {}, h, undefined, NOW);
+    expect(r.level).toBe("ambar");
+  });
+
+  it("un solo ámbar sigue siendo ámbar", () => {
+    expect(triage([{ id: "diarrea", grade: 2 }], {}, [], undefined, NOW).level).toBe("ambar");
+  });
+
+  it("tensión de 160/100 con dolor de cabeza es rojo; sin síntomas, ámbar", () => {
+    const withHeadache = triage([{ id: "cefalea", grade: 1 }], { systolic: 165, diastolic: 98 }, [], undefined, NOW);
+    expect(withHeadache.level).toBe("rojo");
+    expect(withHeadache.reasons[0].rule).toBe("hta.sintomas");
+    expect(triage([], { systolic: 165, diastolic: 98 }, [], undefined, NOW).level).toBe("ambar");
+  });
+
+  it("ojos amarillos, confusión y alteración de la vista son alarma", () => {
+    for (const id of ["ictericia", "confusion", "vision"] as const) {
+      expect(triage([{ id, grade: 1 }], {}, [], undefined, NOW).level).toBe("rojo");
+    }
+  });
+
+  it("dolor en el pecho, falta de aire o confusión indican llamar al 112", () => {
+    expect(triage([{ id: "dolor_toracico", grade: 1 }], {}, [], undefined, NOW).suggestedAction).toMatch(/112/);
+    expect(triage([{ id: "sangrado", grade: 1 }], {}, [], undefined, NOW).suggestedAction).not.toMatch(/112/);
+  });
+
+  it("con inmunoterapia, diarrea o cansancio de grado 2 son rojo y la diarrea leve es ámbar", () => {
+    const ctx = { immunotherapy: true };
+    expect(triage([{ id: "diarrea", grade: 2 }], {}, [], undefined, NOW, ctx).level).toBe("rojo");
+    expect(triage([{ id: "fatiga", grade: 2 }], {}, [], undefined, NOW, ctx).level).toBe("rojo");
+    expect(triage([{ id: "diarrea", grade: 1 }], {}, [], undefined, NOW, ctx).level).toBe("ambar");
+    expect(triage([{ id: "diarrea", grade: 1 }], {}, [], undefined, NOW).level).toBe("verde");
+  });
+
+  it("dejar tomas del tratamiento es ámbar", () => {
+    const r = triage([], { missedDose: true }, [], undefined, NOW);
+    expect(r.level).toBe("ambar");
+    expect(r.reasons[0].rule).toBe("adherencia");
+  });
+
+  it("indica el grado anterior cuando un síntoma empeora", () => {
+    const h = [{ createdAt: daysAgo(1), symptoms: [{ id: "mano_pie" as const, grade: 1 as const }] }];
+    const r = triage([{ id: "mano_pie", grade: 2 }], {}, h, undefined, NOW);
+    expect(r.reasons[0].text).toBe("Síndrome mano-pie grado 2, antes grado 1");
+  });
+});

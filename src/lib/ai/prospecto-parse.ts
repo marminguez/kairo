@@ -26,3 +26,29 @@ export function relevantSections(text: string): string {
   if (start >= 0 && end > start + 500) return text.slice(start, end).trim();
   return text;
 }
+
+/** Un resultado de la API REST de CIMA (solo los campos que usa Kairo). */
+export interface CimaResult {
+  nregistro: string;
+  nombre: string;
+  comerc?: boolean;
+  docs?: { tipo: number; url?: string; urlHtml?: string }[];
+}
+
+/**
+ * Elige el prospecto (documento de tipo 2, en HTML) más adecuado de una búsqueda en CIMA:
+ * primero los que coinciden con la marca pedida, después los comercializados.
+ */
+export function pickCimaProspecto(results: CimaResult[], preferred?: string): { url: string; name: string } | null {
+  const want = preferred?.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const score = (r: CimaResult) =>
+    (want && r.nombre.toLowerCase().includes(want) ? 2 : 0) + (r.comerc ? 1 : 0);
+  const withDoc = results
+    .map((r) => ({ r, doc: r.docs?.find((d) => d.tipo === 2 && d.urlHtml) }))
+    .filter((x) => x.doc)
+    .sort((a, b) => score(b.r) - score(a.r));
+  const best = withDoc[0];
+  if (!best?.doc?.urlHtml) return null;
+  const name = best.r.nombre.replace(/\s+/g, " ").trim();
+  return { url: best.doc.urlHtml, name: name.charAt(0) + name.slice(1).toLowerCase() };
+}

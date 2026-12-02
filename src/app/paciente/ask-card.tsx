@@ -3,6 +3,7 @@
 import { BookOpen, ExternalLink, MessageCircleQuestion } from "lucide-react";
 import { useState } from "react";
 import type { AskResponse } from "@/app/api/ask/route";
+import { DRUG_GROUP_LABEL, DRUGS, type DrugGroup } from "@/lib/domain/drugs";
 import type { Patient } from "@/lib/domain/types";
 import type { KairoStore } from "@/lib/store";
 
@@ -10,6 +11,8 @@ import type { KairoStore } from "@/lib/store";
  * Dudas del paciente respondidas solo con el prospecto oficial (AEMPS), con citas.
  * Es la respuesta de Kairo a los bulos: información fiable sin salir de la app.
  */
+const OTHER = "__otro__";
+
 export function AskCard({
   patient,
   store,
@@ -24,6 +27,13 @@ export function AskCard({
   const [asked, setAsked] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AskResponse | null>(null);
+  const mine = [patient.drugId, ...(patient.coDrugIds ?? [])].filter((id) => DRUGS[id]);
+  const [target, setTarget] = useState<string>(mine[0] ?? OTHER);
+  const [medicine, setMedicine] = useState("");
+  const others = Object.values(DRUGS).filter((d) => !mine.includes(d.id));
+  const groups = [...new Set(others.map((d) => d.group))] as DrugGroup[];
+  const isOther = target === OTHER;
+  const ready = question.trim() && (!isOther || medicine.trim().length >= 2);
 
   async function ask() {
     const q = question.trim();
@@ -35,13 +45,18 @@ export function AskCard({
       const res = await fetch("/api/ask", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, drugId: patient.drugId }),
+        body: JSON.stringify({
+          question: q,
+          ...(isOther ? { medicine: medicine.trim() } : { drugId: target }),
+          patientDrugIds: mine,
+        }),
       });
       const data = (await res.json()) as AskResponse;
       setResult(data);
       setQuestion("");
       // Queda en la conversación para que enfermería sepa qué dudas tiene el paciente.
-      await store.addMessage({ patientId: patient.id, sender: "paciente", body: q });
+      const about = isOther ? medicine.trim() : DRUGS[target]?.name;
+      await store.addMessage({ patientId: patient.id, sender: "paciente", body: about ? `${q} (sobre ${about})` : q });
       await store.addMessage({
         patientId: patient.id,
         sender: "sistema",
@@ -61,7 +76,7 @@ export function AskCard({
         <MessageCircleQuestion className="size-7 shrink-0 text-brand" aria-hidden />
         <span>
           <span className="block text-lg font-bold">Tengo una duda</span>
-          <span className="block text-muted">Te respondemos con la información oficial de tu medicamento.</span>
+          <span className="block text-muted">Te respondemos con la información oficial de tus medicamentos.</span>
         </span>
       </button>
     );
@@ -69,6 +84,46 @@ export function AskCard({
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border-2 border-line p-4">
+      <label htmlFor="medicamento" className="text-lg font-bold">
+        ¿Sobre qué medicamento?
+      </label>
+      <select
+        id="medicamento"
+        value={target}
+        onChange={(e) => setTarget(e.target.value)}
+        className="rounded-xl border-2 border-line bg-surface p-3 text-lg focus:border-brand focus:outline-none"
+      >
+        {mine.length > 0 && (
+          <optgroup label="Tu tratamiento">
+            {mine.map((id) => (
+              <option key={id} value={id}>
+                {DRUGS[id].name} ({DRUGS[id].brand})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {groups.map((g) => (
+          <optgroup key={g} label={DRUG_GROUP_LABEL[g]}>
+            {others
+              .filter((d) => d.group === g)
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({d.brand})
+                </option>
+              ))}
+          </optgroup>
+        ))}
+        <option value={OTHER}>Otro medicamento…</option>
+      </select>
+      {isOther && (
+        <input
+          aria-label="Nombre del medicamento"
+          value={medicine}
+          onChange={(e) => setMedicine(e.target.value)}
+          placeholder="Como aparece en la caja, por ejemplo: Fortasec"
+          className="rounded-xl border-2 border-line p-3 text-lg focus:border-brand focus:outline-none"
+        />
+      )}
       <label htmlFor="duda" className="text-lg font-bold">
         ¿Qué quieres saber?
       </label>
@@ -83,7 +138,7 @@ export function AskCard({
       <div className="flex gap-3">
         <button
           onClick={ask}
-          disabled={!question.trim() || loading}
+          disabled={!ready || loading}
           className="flex-1 rounded-full bg-brand py-3 text-lg font-bold text-white disabled:opacity-40"
         >
           {loading ? "Consultando el prospecto…" : "Preguntar"}

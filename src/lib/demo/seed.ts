@@ -97,9 +97,9 @@ const PLANS: Record<string, DayPlan[]> = {
   "p-carmen": [
     {}, { s: { fatiga: 1 } }, {}, { s: { diarrea: 1 } }, {}, { s: { mano_pie: 1 } }, { s: { mano_pie: 1 } },
     { s: { diarrea: 1, mano_pie: 1 } }, { s: { diarrea: 1, mano_pie: 1 } }, { s: { diarrea: 2, mano_pie: 1 } },
-    { s: { diarrea: 2, mano_pie: 2 } }, { s: { diarrea: 2, mano_pie: 2, fatiga: 1 } },
-    { s: { diarrea: 2, mano_pie: 2, fatiga: 2 } },
-    { s: { diarrea: 2, mano_pie: 2, fatiga: 2 }, text: "Llevo varios días yendo al baño unas cinco o seis veces y me duelen mucho las plantas de los pies al andar." },
+    { s: { diarrea: 2, mano_pie: 1 } }, { s: { diarrea: 2, mano_pie: 1, fatiga: 1 } },
+    { s: { diarrea: 2, mano_pie: 1, fatiga: 1 } },
+    { s: { diarrea: 2, mano_pie: 1, fatiga: 1 }, text: "Llevo varios días yendo al baño unas cinco o seis veces, me molestan las plantas de los pies y estoy algo cansada." },
   ],
   "p-miguel": [
     { m: { systolic: 138, diastolic: 85 } }, {}, { m: { systolic: 142, diastolic: 88 } }, {}, { m: { systolic: 150, diastolic: 92 } },

@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Logo } from "@/components/brand";
 import { DayStrip } from "@/components/day-strip";
 import { LevelPill, levelBg } from "@/components/level";
-import { DRUGS } from "@/lib/domain/drugs";
+import { DRUGS, regimenName } from "@/lib/domain/drugs";
 import { sortForTriage, summarize, type PatientSummary } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
 import type { Message } from "@/lib/domain/types";
@@ -137,7 +137,7 @@ function PatientRow({
         <span>
           <span className="block text-lg font-bold">{s.patient.name}</span>
           <span className="block text-sm text-muted">
-            {DRUGS[s.patient.drugId]?.name} {s.patient.dose}, día {s.dayOfCycle}
+            {regimenName(s.patient)} {s.patient.dose}, día {s.dayOfCycle}
           </span>
           <span className={cn("mt-1 block text-sm", s.level === "rojo" ? "text-rojo font-bold" : s.level === "ambar" ? "text-ambar-ink font-bold" : "text-muted")}>
             {reason}
@@ -188,7 +188,7 @@ function Detail({ s, messages, store }: { s: PatientSummary; messages: Message[]
         <p className="mt-1 text-muted">
           {s.patient.age} años. {s.patient.diagnosis}.
           <br />
-          {DRUGS[s.patient.drugId]?.name} {s.patient.dose} ({DRUGS[s.patient.drugId]?.schedule}). {s.patient.oncologist}.
+          {regimenName(s.patient)} {s.patient.dose} ({DRUGS[s.patient.drugId]?.schedule}). {s.patient.oncologist}.
         </p>
       </div>
 

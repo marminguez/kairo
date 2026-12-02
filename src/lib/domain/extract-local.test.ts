@@ -23,3 +23,15 @@ describe("extractLocal", () => {
     expect(extractLocal("Hoy me encuentro bien").symptoms).toEqual([]);
   });
 });
+
+describe("extractor local: reglas nuevas", () => {
+  it("detecta tomas saltadas y ojos amarillos", () => {
+    const r = extractLocal("Se me olvidó tomar la pastilla ayer y tengo los ojos amarillos");
+    expect(r.measurements.missedDose).toBe(true);
+    expect(r.symptoms.map((s) => s.id)).toContain("ictericia");
+  });
+  it("no confunde la piel amarillenta del sunitinib con ictericia", () => {
+    const r = extractLocal("Tengo las manos un poco amarillas");
+    expect(r.symptoms.map((s) => s.id)).not.toContain("ictericia");
+  });
+});
