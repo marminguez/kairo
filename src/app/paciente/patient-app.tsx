@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand";
 import { DayStrip } from "@/components/day-strip";
 import { AskCard } from "./ask-card";
 import { DEMO_PATIENT_ID } from "@/lib/demo/seed";
-import { DRUGS, hasImmunotherapy, regimenName } from "@/lib/domain/drugs";
+import { hasImmunotherapy, regimenName } from "@/lib/domain/drugs";
 import { summarize } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
 import { triage } from "@/lib/domain/triage";
