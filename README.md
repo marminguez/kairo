@@ -79,7 +79,7 @@ Kairo tiene dos partes que comparten el mismo motor de triaje, la misma IA y las
 | | Demo | Producto |
 | --- | --- | --- |
 | Dónde | `/demo`, `/paciente`, `/panel` | `/producto` (enfermería) y `/p/<enlace>` (paciente) |
-| Pacientes | Seis ficticios, con botón «Reiniciar demo» | Los que da de alta enfermería |
+| Pacientes | Seis ficticios; se reinician con el icono ↺ bajo la lista o Alt + Mayús + R | Los que da de alta enfermería |
 | Acceso | Público | Enfermería con el código del centro; cada paciente con su enlace personal y código QR |
 | Datos | Tablas `patients`, `reports`, `messages` | Tablas `prod_*`, solo accesibles desde el servidor |
 | Triaje | En el navegador | Recalculado siempre en el servidor con el historial guardado |

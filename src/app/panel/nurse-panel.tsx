@@ -39,6 +39,16 @@ export function NursePanel({
     [data],
   );
 
+  // Demo: reinicio discreto con Alt + Mayús + R, para que no se vea en la presentación.
+  useEffect(() => {
+    if (variant !== "demo" || !store) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.altKey && e.shiftKey && e.code === "KeyR") store.reset();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [variant, store]);
+
   // Detecta registros nuevos para iluminar la fila una vez (el momento "a tiempo").
   useEffect(() => {
     if (!data) return;
@@ -87,17 +97,7 @@ export function NursePanel({
           <Stat label="Sin registrar" value={count((s) => s.level === "verde" && s.silent)} dot="bg-silencio" />
           <Stat label="Estables" value={count((s) => s.level === "verde" && !s.silent)} dot="bg-verde" />
         </dl>
-        {variant === "demo" ? (
-          <button
-            onClick={() => store.reset()}
-            title="Volver a los datos de demo"
-            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted hover:bg-paper"
-          >
-            <RotateCcw className="size-4" aria-hidden /> Reiniciar demo
-          </button>
-        ) : (
-          toolbar
-        )}
+        {variant === "producto" && toolbar}
       </header>
 
       {list.length === 0 && empty}
@@ -114,6 +114,18 @@ export function NursePanel({
               />
             </li>
           ))}
+          {variant === "demo" && (
+            <li className="mt-2">
+              <button
+                onClick={() => store.reset()}
+                title="Reiniciar demo (también con Alt + Mayús + R)"
+                aria-label="Reiniciar demo"
+                className="rounded-full p-2 text-muted opacity-40 hover:bg-surface hover:opacity-100"
+              >
+                <RotateCcw className="size-4" aria-hidden />
+              </button>
+            </li>
+          )}
         </ul>
         {selected && (
           <Detail
@@ -150,12 +162,15 @@ function PatientRow({
   arrived: boolean;
   onSelect: () => void;
 }) {
+  const reasons = s.latest?.triage.reasons ?? [];
   const reason =
     s.level !== "verde"
-      ? s.latest?.triage.reasons.map((r) => r.text).join(", ")
+      ? reasons[0]?.text
       : s.silent
         ? `Sin registros desde hace ${s.daysSinceLast ?? "—"} días`
         : "Sin incidencias";
+  const more = s.level !== "verde" && reasons.length > 1 ? reasons.length - 1 : 0;
+  const drug = DRUGS[s.patient.drugId];
 
   return (
     <button
@@ -168,24 +183,38 @@ function PatientRow({
       )}
     >
       <span aria-hidden className={s.level === "verde" && s.silent ? "bg-silencio" : levelBg(s.level)} />
-      <span className="grid gap-x-6 gap-y-2 px-4 py-3 md:grid-cols-[1fr_auto] md:items-center">
-        <span>
-          <span className="block text-lg font-bold">{s.patient.name}</span>
-          <span className="block text-sm text-muted">
-            {regimenWithDose(s.patient)}, día {s.dayOfCycle}
+      <span className="flex items-center gap-6 px-4 py-3">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="truncate text-lg font-bold">{s.patient.name}</span>
+            {s.latest && <span className="shrink-0 text-sm text-muted">{relativeTime(s.latest.createdAt)}</span>}
           </span>
-          <span className={cn("mt-1 block text-sm", s.level === "rojo" ? "text-rojo font-bold" : s.level === "ambar" ? "text-ambar-ink font-bold" : "text-muted")}>
+          <span
+            className={cn(
+              "block truncate",
+              s.level === "rojo" ? "font-bold text-rojo" : s.level === "ambar" ? "font-bold text-ambar-ink" : "text-muted",
+            )}
+          >
             {reason}
+            {more > 0 && <span className="font-normal text-muted"> · +{more} más</span>}
+          </span>
+          <span className="block truncate text-sm text-muted">
+            {drug?.name ?? s.patient.drugId} · día {s.dayOfCycle} · cita en {s.daysToVisit} días
           </span>
         </span>
-        <span className="flex flex-col items-start gap-1 md:items-end">
-          <DayStrip reports={s.reports} size="sm" daysToVisit={s.daysToVisit} />
-          {s.latest && <span className="text-xs text-muted">Último registro {relativeTime(s.latest.createdAt)}</span>}
+        <span className="hidden xl:block">
+          <DayStrip reports={s.reports} size="sm" />
         </span>
       </span>
     </button>
   );
 }
+
+const QUICK = [
+  "Te llamo en un rato.",
+  "Ven mañana al hospital de día.",
+  "Sigue así y avísanos si empeora.",
+];
 
 function Detail({
   s,
@@ -253,6 +282,14 @@ function Detail({
         </section>
       )}
 
+      {latest && latest.triage.level !== "verde" && (
+        <section className="rounded-xl bg-paper p-4">
+          <h3 className="font-bold">Acción sugerida según protocolo</h3>
+          <p className="mt-1 leading-snug">{latest.triage.suggestedAction}</p>
+          <p className="mt-2 text-sm text-muted">Es una sugerencia. La decisión es del equipo clínico.</p>
+        </section>
+      )}
+
       {latest?.rawText && (
         <section>
           <h3 className="font-bold">Lo que ha contado</h3>
@@ -282,13 +319,15 @@ function Detail({
         </section>
       )}
 
-      {latest && latest.triage.level !== "verde" && (
-        <section className="rounded-xl bg-paper p-4">
-          <h3 className="font-bold">Acción sugerida según protocolo</h3>
-          <p className="mt-1 leading-snug">{latest.triage.suggestedAction}</p>
-          <p className="mt-2 text-sm text-muted">Es una sugerencia. La decisión es del equipo clínico.</p>
-        </section>
-      )}
+      <section>
+        <h3 className="font-bold">Últimos 14 días</h3>
+        <div className="mt-2">
+          <DayStrip reports={s.reports} daysToVisit={s.daysToVisit} />
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          Una barra por día, la última es hoy. Verde: bien. Ámbar: revisar. Rojo: atender. Discontinua: no registró.
+        </p>
+      </section>
 
       <section>
         {summary ? (
@@ -346,6 +385,17 @@ function Detail({
             </li>
           ))}
         </ul>
+        <div className="mt-3 flex flex-wrap gap-2" aria-label="Respuestas rápidas">
+          {QUICK.map((q) => (
+            <button
+              key={q}
+              onClick={() => setReply(q)}
+              className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-brand"
+            >
+              {q}
+            </button>
+          ))}
+        </div>
         <div className="mt-3 flex gap-2">
           <label htmlFor="respuesta" className="sr-only">
             Responder a {s.patient.name}

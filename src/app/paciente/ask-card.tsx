@@ -1,15 +1,16 @@
 "use client";
 
-import { BookOpen, ExternalLink, MessageCircleQuestion } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import type { AskResponse } from "@/app/api/ask/route";
-import { DRUG_GROUP_LABEL, DRUGS, type DrugGroup } from "@/lib/domain/drugs";
+import { DRUGS } from "@/lib/domain/drugs";
 import type { Patient } from "@/lib/domain/types";
 import type { KairoStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 
 /**
  * Dudas del paciente respondidas solo con el prospecto oficial (AEMPS), con citas.
- * Es la respuesta de Kairo a los bulos: información fiable sin salir de la app.
+ * Por defecto pregunta por su propio tratamiento, que ya conocemos: el paciente no tiene que elegir.
  */
 const OTHER = "__otro__";
 
@@ -22,18 +23,16 @@ export function AskCard({
   store: KairoStore;
   onReport: (text: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const mine = [patient.drugId, ...(patient.coDrugIds ?? [])].filter((id) => DRUGS[id]);
+  const [target, setTarget] = useState<string>(mine[0] ?? OTHER);
+  const [medicine, setMedicine] = useState("");
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AskResponse | null>(null);
-  const mine = [patient.drugId, ...(patient.coDrugIds ?? [])].filter((id) => DRUGS[id]);
-  const [target, setTarget] = useState<string>(mine[0] ?? OTHER);
-  const [medicine, setMedicine] = useState("");
-  const others = Object.values(DRUGS).filter((d) => !mine.includes(d.id));
-  const groups = [...new Set(others.map((d) => d.group))] as DrugGroup[];
   const isOther = target === OTHER;
   const ready = question.trim() && (!isOther || medicine.trim().length >= 2);
+  const label = (id: string) => `${DRUGS[id].brand} (${DRUGS[id].name.toLowerCase()})`;
 
   async function ask() {
     const q = question.trim();
@@ -67,129 +66,107 @@ export function AskCard({
     }
   }
 
-  if (!open) {
+  if (result) {
     return (
-      <button
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-2xl border-2 border-line p-4 text-left hover:border-brand"
-      >
-        <MessageCircleQuestion className="size-7 shrink-0 text-brand" aria-hidden />
-        <span>
-          <span className="block text-lg font-bold">Tengo una duda</span>
-          <span className="block text-muted">Te respondemos con la información oficial de tus medicamentos.</span>
-        </span>
-      </button>
+      <section aria-live="polite" className="flex flex-col gap-4">
+        <p className="text-muted">Has preguntado: {asked}</p>
+        <p className="text-xl leading-snug whitespace-pre-line">{result.answer}</p>
+        {result.shouldReport && (
+          <button
+            onClick={() => onReport(asked)}
+            className="min-h-14 rounded-full bg-brand text-lg font-bold text-white"
+          >
+            Contárselo a mi enfermera
+          </button>
+        )}
+        {result.source && (
+          <a
+            href={result.source.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 font-bold text-brand underline underline-offset-4"
+          >
+            Lo dice el prospecto oficial <ExternalLink className="size-4" aria-hidden />
+          </a>
+        )}
+        {result.citations.length > 0 && (
+          <details className="rounded-xl bg-paper p-4">
+            <summary className="cursor-pointer font-bold">Ver el texto del prospecto</summary>
+            <ul className="mt-2 space-y-2">
+              {result.citations.map((c) => (
+                <li key={c.text} className="leading-snug">
+                  «{c.text.length > 220 ? `${c.text.slice(0, 220)}…` : c.text}»
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        <button
+          onClick={() => setResult(null)}
+          className="min-h-14 rounded-full border-2 border-line text-lg font-bold"
+        >
+          Hacer otra pregunta
+        </button>
+      </section>
     );
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border-2 border-line p-4">
-      <label htmlFor="medicamento" className="text-lg font-bold">
-        ¿Sobre qué medicamento?
+    <section className="flex flex-col gap-4">
+      <label htmlFor="duda" className="font-display text-2xl font-bold">
+        ¿Qué quieres saber?
       </label>
-      <select
-        id="medicamento"
-        value={target}
-        onChange={(e) => setTarget(e.target.value)}
-        className="rounded-xl border-2 border-line bg-surface p-3 text-lg focus:border-brand focus:outline-none"
-      >
-        {mine.length > 0 && (
-          <optgroup label="Tu tratamiento">
-            {mine.map((id) => (
-              <option key={id} value={id}>
-                {DRUGS[id].name} ({DRUGS[id].brand})
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {groups.map((g) => (
-          <optgroup key={g} label={DRUG_GROUP_LABEL[g]}>
-            {others
-              .filter((d) => d.group === g)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name} ({d.brand})
-                </option>
-              ))}
-          </optgroup>
-        ))}
-        <option value={OTHER}>Otro medicamento…</option>
-      </select>
-      {isOther && (
+
+      {isOther ? (
         <input
           aria-label="Nombre del medicamento"
           value={medicine}
           onChange={(e) => setMedicine(e.target.value)}
-          placeholder="Como aparece en la caja, por ejemplo: Fortasec"
-          className="rounded-xl border-2 border-line p-3 text-lg focus:border-brand focus:outline-none"
+          placeholder="Nombre de la caja, por ejemplo: Fortasec"
+          className="min-h-14 rounded-xl border-2 border-line px-4 text-lg focus:border-brand focus:outline-none"
         />
+      ) : mine.length > 1 ? (
+        <div role="radiogroup" aria-label="Medicamento" className="flex flex-wrap gap-2">
+          {mine.map((id) => (
+            <button
+              key={id}
+              role="radio"
+              aria-checked={target === id}
+              onClick={() => setTarget(id)}
+              className={cn(
+                "min-h-12 rounded-full border-2 px-4 font-bold",
+                target === id ? "border-brand bg-brand-tint" : "border-line",
+              )}
+            >
+              {label(id)}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="leading-snug">Sobre tu medicación: {label(target)}.</p>
       )}
-      <label htmlFor="duda" className="text-lg font-bold">
-        ¿Qué quieres saber?
-      </label>
+
       <textarea
         id="duda"
-        rows={3}
+        rows={4}
         value={question}
         onChange={(e) => setQuestion(e.target.value)}
         placeholder="Por ejemplo: ¿es normal que se me pongan amarillas las manos?"
-        className="rounded-xl border-2 border-line p-3 text-lg leading-snug focus:border-brand focus:outline-none"
+        className="rounded-2xl border-2 border-line p-4 text-lg leading-snug focus:border-brand focus:outline-none"
       />
-      <div className="flex gap-3">
-        <button
-          onClick={ask}
-          disabled={!ready || loading}
-          className="flex-1 rounded-full bg-brand py-3 text-lg font-bold text-white disabled:opacity-40"
-        >
-          {loading ? "Consultando el prospecto…" : "Preguntar"}
-        </button>
-        <button onClick={() => setOpen(false)} className="px-4 text-lg font-bold text-muted">
-          Cerrar
-        </button>
-      </div>
-
-      {result && (
-        <div aria-live="polite" className="mt-2 flex flex-col gap-3">
-          <p className="text-sm text-muted">Has preguntado: {asked}</p>
-          <p className="text-lg leading-snug whitespace-pre-line">{result.answer}</p>
-          <p className="text-sm text-muted">
-            Respuesta generada por inteligencia artificial solo con el prospecto oficial. Si tienes dudas, consulta a tu
-            equipo.
-          </p>
-          {result.citations.length > 0 && (
-            <div className="rounded-xl bg-paper p-3">
-              <p className="flex items-center gap-2 text-sm font-bold">
-                <BookOpen className="size-4" aria-hidden /> Lo dice el prospecto
-              </p>
-              <ul className="mt-1 space-y-1">
-                {result.citations.map((c) => (
-                  <li key={c.text} className="text-sm leading-snug text-muted">
-                    «{c.text.length > 220 ? `${c.text.slice(0, 220)}…` : c.text}»
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {result.source && (
-            <a
-              href={result.source.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-1.5 text-sm font-bold text-brand underline underline-offset-4"
-            >
-              Fuente oficial: {result.source.title} <ExternalLink className="size-3.5" aria-hidden />
-            </a>
-          )}
-          {result.shouldReport && (
-            <button
-              onClick={() => onReport(asked)}
-              className="rounded-full border-2 border-brand py-3 text-lg font-bold text-brand"
-            >
-              Contárselo a mi equipo
-            </button>
-          )}
-        </div>
-      )}
+      <button
+        onClick={ask}
+        disabled={!ready || loading}
+        className="min-h-14 rounded-full bg-brand text-lg font-bold text-white disabled:opacity-40"
+      >
+        {loading ? "Buscando en el prospecto…" : "Preguntar"}
+      </button>
+      <button
+        onClick={() => setTarget(isOther ? (mine[0] ?? OTHER) : OTHER)}
+        className="min-h-12 self-start font-bold text-brand underline underline-offset-4"
+      >
+        {isOther ? "Es sobre mi medicación" : "Es sobre otro medicamento"}
+      </button>
     </section>
   );
 }

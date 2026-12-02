@@ -61,7 +61,12 @@ const ACTIONS: Record<TriageLevel, string> = {
 };
 
 /** Síntomas ante los que el paciente debe llamar al 112 o ir a urgencias sin esperar a la llamada. */
-const EMERGENCY: SymptomId[] = ["dolor_toracico", "disnea", "confusion"];
+export const EMERGENCY: SymptomId[] = ["dolor_toracico", "disnea", "confusion"];
+
+/** El paciente debe llamar al 112 ahora, sin esperar a que le llamen. */
+export function isEmergency(symptoms: { id: SymptomId }[]): boolean {
+  return symptoms.some((s) => EMERGENCY.includes(s.id));
+}
 const EMERGENCY_ACTION =
   "Indicar al paciente que llame al 112 o acuda a urgencias ahora. Suspender el tratamiento oral hasta la valoración (UKONS).";
 
