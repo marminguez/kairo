@@ -335,7 +335,9 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           patient={patient}
           store={store}
           onReport={(q) => {
-            void send(q, "texto");
+            // Abre el chat con la duda ya escrita, para que añada lo que le pasa y lo envíe como un registro más.
+            setText(q);
+            setView("contar");
           }}
         />
       </div>

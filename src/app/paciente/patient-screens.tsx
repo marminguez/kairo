@@ -2,6 +2,7 @@
 
 import { ArrowLeft, CalendarDays, ChevronRight, Pill, Stethoscope } from "lucide-react";
 import { useState } from "react";
+import { ASKED } from "./ask-card";
 import { DRUGS, regimenName } from "@/lib/domain/drugs";
 import { dailyLevels, type PatientSummary } from "@/lib/domain/summary";
 import type { Message, Report, TriageLevel } from "@/lib/domain/types";
@@ -111,7 +112,7 @@ export function groupByDay(reports: Report[], messages: Message[]): [string, Ite
 
 function preview(items: Item[]) {
   const last = items.at(-1)!;
-  if (last.kind === "message") return last.message.body.split("\n")[0];
+  if (last.kind === "message") return last.message.body.split("\n")[0].replace(ASKED, "Duda: ");
   const items2 = understood(last.report);
   return last.report.rawText || (items2.length ? `Nos contaste: ${list(items2)}` : PLAIN_LEVEL[last.report.triage.level].label);
 }
@@ -190,6 +191,16 @@ export function DayConversation({ label, items }: { label: string; items: Item[]
               <span className="flex items-center gap-2 text-base text-muted">
                 <span aria-hidden className={cn("size-3 rounded-full", PLAIN_LEVEL[it.report.triage.level].dot)} />
                 {PLAIN_LEVEL[it.report.triage.level].label} · {TIME.format(new Date(it.at))}
+              </span>
+            </li>
+          ) : it.message.sender === "sistema" && it.message.body.startsWith(ASKED) ? (
+            <li key={`m-${it.message.id}`} className="flex flex-col gap-3">
+              <span className="max-w-[88%] self-end rounded-2xl rounded-br-md bg-brand px-4 py-3 text-lg leading-snug text-white">
+                {it.message.body.split("\n\n")[0].slice(ASKED.length)}
+              </span>
+              <span className="max-w-[88%] rounded-2xl rounded-bl-md bg-surface px-4 py-3 text-lg leading-snug whitespace-pre-line">
+                {it.message.body.split("\n\n").slice(1).join("\n\n")}
+                <span className="mt-1 block text-base text-muted">Prospecto oficial · {TIME.format(new Date(it.at))}</span>
               </span>
             </li>
           ) : (

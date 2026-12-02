@@ -131,7 +131,8 @@ export function NursePanel({
           <Detail
             key={selected.patient.id}
             s={selected}
-            messages={data.messages.filter((m) => m.patientId === selected.patient.id)}
+            // Las dudas resueltas con el prospecto se quedan en la app del paciente; aquí solo la conversación con enfermería.
+            messages={data.messages.filter((m) => m.patientId === selected.patient.id && m.sender !== "sistema")}
             store={store}
             extra={extra?.(selected.patient)}
           />

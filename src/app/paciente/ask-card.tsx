@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
  * Por defecto pregunta por su propio tratamiento, que ya conocemos: el paciente no tiene que elegir.
  */
 const OTHER = "__otro__";
+/** Prefijo con el que se guarda la pregunta junto a su respuesta, para mostrarla luego como un chat. */
+export const ASKED = "Preguntaste: ";
 
 export function AskCard({
   patient,
@@ -69,13 +71,15 @@ export function AskCard({
       const data = (await res.json()) as AskResponse;
       setResult(data);
       setQuestion("");
-      // Queda en la conversación para que enfermería sepa qué dudas tiene el paciente.
+      // Se guarda solo en las conversaciones del paciente: enfermería no la ve (el panel oculta "sistema").
+      // Si le preocupa, el paciente puede contárselo a su enfermera desde la respuesta.
       const about = isOther ? medicine.trim() : DRUGS[target]?.name;
-      await store.addMessage({ patientId: patient.id, sender: "paciente", body: about ? `${q} (sobre ${about})` : q });
       await store.addMessage({
         patientId: patient.id,
         sender: "sistema",
-        body: data.source ? `${data.answer}\n\nFuente: ${data.source.title}` : data.answer,
+        body: [`${ASKED}${q}${about ? ` (sobre ${about})` : ""}`, data.answer, data.source && `Fuente: ${data.source.title}`]
+          .filter(Boolean)
+          .join("\n\n"),
       });
     } finally {
       setLoading(false);
@@ -87,14 +91,22 @@ export function AskCard({
       <section aria-live="polite" className="flex flex-col gap-4">
         <p className="text-muted">Has preguntado: {asked}</p>
         <p className="text-xl leading-snug whitespace-pre-line">{result.answer}</p>
-        {result.shouldReport && (
+        <div className={cn("flex flex-col gap-2 rounded-2xl p-4", result.shouldReport ? "bg-ambar-tint" : "bg-paper")}>
+          <p className="leading-snug">
+            {result.shouldReport
+              ? "Si esto te está pasando, cuéntaselo a tu enfermera."
+              : "Esta respuesta no le llega a tu enfermera. Si te preocupa, cuéntaselo."}
+          </p>
           <button
             onClick={() => onReport(asked)}
-            className="min-h-14 rounded-full bg-brand text-lg font-bold text-white"
+            className={cn(
+              "min-h-14 rounded-full text-lg font-bold",
+              result.shouldReport ? "bg-brand text-white" : "border-2 border-brand bg-surface text-brand",
+            )}
           >
             Contárselo a mi enfermera
           </button>
-        )}
+        </div>
         {result.source && (
           <a
             href={result.source.url}
