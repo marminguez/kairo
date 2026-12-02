@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   Check,
+  Frown,
   ChevronRight,
   Keyboard,
   MessageCircleQuestion,
@@ -12,6 +13,7 @@ import {
   Mic,
   Phone,
   Send,
+  Smile,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -59,7 +61,7 @@ function list(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 }
 
-type View = "inicio" | "escribir" | "duda" | "cita" | "historial" | "calendario";
+type View = "inicio" | "contar" | "escribir" | "duda" | "cita" | "historial" | "calendario";
 
 export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) {
   const fromUrl = useSearchParams().get("p");
@@ -190,7 +192,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
 
     return (
       <div className="flex flex-col gap-6 p-6 text-lg">
-        <Logo className="h-6 text-brand" />
+        <Logo className="h-6 self-start text-brand" />
         <section aria-live="polite" className="flex flex-col gap-4">
           <span
             aria-hidden
@@ -205,7 +207,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           <p className="text-xl leading-snug">
             {lastSent.triage.level === "ambar"
               ? "Tu enfermera lo revisará y te dirá algo en uno o dos días. Te escribirá aquí o te llamará."
-              : "Lo hemos guardado para tu enfermera."}
+              : "Lo hemos apuntado en tu calendario y se lo hemos enviado a tu enfermera."}
           </p>
           {heard}
         </section>
@@ -248,6 +250,38 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
         >
           <Keyboard className="size-5" aria-hidden /> Prefiero escribirlo
         </button>
+        {errorBox}
+      </section>
+    );
+  }
+
+  // ── No se encuentra bien: elige cómo contarlo ──
+  if (view === "contar") {
+    return (
+      <section className="flex flex-col gap-5 p-6 text-lg">
+        <BackButton onClick={backHome} />
+        <div>
+          <h1 className="font-display text-3xl font-bold">Cuéntanos qué te pasa</h1>
+          <p className="mt-2 text-lg leading-snug text-muted">
+            Con tus palabras. Se lo enviamos a tu enfermera y queda en tu calendario.
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setView("escribir")}
+            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl border-2 border-brand bg-surface text-brand active:scale-[0.97]"
+          >
+            <Keyboard className="size-11" strokeWidth={1.75} aria-hidden />
+            <span className="text-xl font-bold">Escribir</span>
+          </button>
+          <button
+            onClick={startTalking}
+            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl bg-brand text-white shadow-[0_14px_30px_-14px_var(--brand)] active:scale-[0.97]"
+          >
+            <Mic className="size-11" strokeWidth={1.75} aria-hidden />
+            <span className="text-xl font-bold">Hablar</span>
+          </button>
+        </div>
         {errorBox}
       </section>
     );
@@ -321,32 +355,22 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
       {nurseNews && <NurseNews message={nurseNews} />}
 
       <section aria-labelledby="como-estas" className="flex flex-col gap-4">
-        <h2 id="como-estas" className="font-display text-xl font-bold">
-          ¿Cómo te encuentras hoy?
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={() => setView("escribir")}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl border-2 border-brand bg-surface text-brand active:scale-[0.97]"
-          >
-            <Keyboard className="size-11" strokeWidth={1.75} aria-hidden />
-            <span className="text-xl font-bold">Escribir</span>
-          </button>
-          <button
-            onClick={startTalking}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl bg-brand text-white shadow-[0_14px_30px_-14px_var(--brand)] active:scale-[0.97]"
-          >
-            <Mic className="size-11" strokeWidth={1.75} aria-hidden />
-            <span className="text-xl font-bold">Hablar</span>
-          </button>
+        <div>
+          <h2 id="como-estas" className="font-display text-2xl font-bold">
+            ¿Cómo te encuentras hoy?
+          </h2>
+          <p className="mt-1 text-lg text-muted">Tu enfermera lo verá.</p>
         </div>
-        <button
-          onClick={() => send("Hoy me encuentro bien", "texto")}
-          disabled={sending}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-verde-tint text-lg font-bold text-ink active:scale-[0.98]"
-        >
-          <Check className="size-6 text-verde" aria-hidden /> {sending ? "Enviando…" : "Hoy estoy bien"}
-        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <FeelingButton
+            icon={Smile}
+            label="Estoy bien"
+            tone="verde"
+            busy={sending}
+            onClick={() => send("Hoy me encuentro bien", "texto")}
+          />
+          <FeelingButton icon={Frown} label="No me encuentro bien" tone="ambar" onClick={() => setView("contar")} />
+        </div>
       </section>
 
       {errorBox}
@@ -378,6 +402,42 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
         </Link>
       </footer>
     </div>
+  );
+}
+
+function FeelingButton({
+  icon: Icon,
+  label,
+  tone,
+  onClick,
+  busy,
+}: {
+  icon: LucideIcon;
+  label: string;
+  tone: "verde" | "ambar";
+  onClick: () => void;
+  busy?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={busy}
+      className={cn(
+        "flex min-h-40 flex-col items-center justify-center gap-3 rounded-3xl border-2 bg-surface px-3 text-center active:scale-[0.97] disabled:opacity-60",
+        tone === "verde" ? "border-verde/40 hover:border-verde" : "border-ambar/40 hover:border-ambar",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-16 items-center justify-center rounded-full",
+          tone === "verde" ? "bg-verde-tint text-verde" : "bg-ambar-tint text-ambar-ink",
+        )}
+      >
+        <Icon className="size-10" strokeWidth={1.5} />
+      </span>
+      <span className="text-lg leading-tight font-bold">{busy ? "Enviando…" : label}</span>
+    </button>
   );
 }
 
