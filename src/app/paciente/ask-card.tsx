@@ -1,11 +1,12 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Mic, Square } from "lucide-react";
 import { useState } from "react";
 import type { AskResponse } from "@/app/api/ask/route";
 import { DRUGS } from "@/lib/domain/drugs";
 import type { Patient } from "@/lib/domain/types";
 import type { KairoStore } from "@/lib/store";
+import { useSpeech } from "@/lib/use-speech";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,12 +31,27 @@ export function AskCard({
   const [asked, setAsked] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AskResponse | null>(null);
+  const speech = useSpeech();
+  const [voiceBase, setVoiceBase] = useState("");
+  // Lo dictado se añade a lo ya escrito.
+  const draft = speech.listening ? [voiceBase, speech.transcript].filter(Boolean).join(" ") : question;
   const isOther = target === OTHER;
-  const ready = question.trim() && (!isOther || medicine.trim().length >= 2);
+  const ready = draft.trim() && (!isOther || medicine.trim().length >= 2);
   const label = (id: string) => `${DRUGS[id].brand} (${DRUGS[id].name.toLowerCase()})`;
 
+  function toggleMic() {
+    if (speech.listening) {
+      speech.stop();
+      setQuestion(draft);
+      return;
+    }
+    setVoiceBase(question);
+    speech.start();
+  }
+
   async function ask() {
-    const q = question.trim();
+    if (speech.listening) speech.stop();
+    const q = draft.trim();
     if (!q) return;
     setLoading(true);
     setResult(null);
@@ -146,14 +162,38 @@ export function AskCard({
         <p className="leading-snug">Sobre tu medicación: {label(target)}.</p>
       )}
 
-      <textarea
-        id="duda"
-        rows={4}
-        value={question}
-        onChange={(e) => setQuestion(e.target.value)}
-        placeholder="Por ejemplo: ¿es normal que se me pongan amarillas las manos?"
-        className="rounded-2xl border-2 border-line p-4 text-lg leading-snug focus:border-brand focus:outline-none"
-      />
+      <div className="flex items-end gap-2">
+        <textarea
+          id="duda"
+          rows={4}
+          value={draft}
+          readOnly={speech.listening}
+          onChange={(e) => setQuestion(e.target.value)}
+          placeholder="Escríbela o pulsa el micrófono y pregúntalo hablando."
+          className="flex-1 rounded-2xl border-2 border-line p-4 text-lg leading-snug focus:border-brand focus:outline-none"
+        />
+        <button
+          onClick={toggleMic}
+          disabled={!speech.supported || loading}
+          aria-label={speech.listening ? "Dejar de escuchar" : "Preguntar hablando"}
+          aria-pressed={speech.listening}
+          className={cn(
+            "relative flex size-14 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-40",
+            speech.listening ? "bg-rojo" : "bg-brand",
+          )}
+        >
+          {speech.listening && (
+            <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-rojo/40 motion-reduce:animate-none" />
+          )}
+          {speech.listening ? <Square className="relative size-5 fill-current" aria-hidden /> : <Mic className="size-6" aria-hidden />}
+        </button>
+      </div>
+      {speech.listening && (
+        <p className="flex items-center gap-2 font-bold text-rojo">
+          <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-rojo" /> Te escuchamos…
+        </p>
+      )}
+      {speech.error && <p className="text-rojo">{speech.error}</p>}
       <button
         onClick={ask}
         disabled={!ready || loading}
