@@ -7,13 +7,14 @@ import {
   Check,
   Frown,
   ChevronRight,
-  Keyboard,
   MessageCircleQuestion,
   MessagesSquare,
   Mic,
   Phone,
   Send,
   Smile,
+  Square,
+  Stethoscope,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -61,7 +62,7 @@ function list(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 }
 
-type View = "inicio" | "contar" | "escribir" | "duda" | "cita" | "historial" | "calendario";
+type View = "inicio" | "contar" | "duda" | "cita" | "historial" | "calendario";
 
 export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) {
   const fromUrl = useSearchParams().get("p");
@@ -69,6 +70,8 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   const { data, error, store } = useKairo();
   const [view, setView] = useState<View>("inicio");
   const [text, setText] = useState("");
+  const [voiceBase, setVoiceBase] = useState("");
+  const [usedVoice, setUsedVoice] = useState(false);
   const [sending, setSending] = useState(false);
   const [lastSent, setLastSent] = useState<Report | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -121,17 +124,32 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     }
   }
 
-  function startTalking() {
-    if (speech.supported) speech.start();
-    else setView("escribir");
+  // Chat: lo dictado se añade a lo ya escrito, como en WhatsApp.
+  const draft = speech.listening ? [voiceBase, speech.transcript].filter(Boolean).join(" ") : text;
+
+  function toggleMic() {
+    if (speech.listening) {
+      speech.stop();
+      setText(draft);
+      return;
+    }
+    setVoiceBase(text);
+    setUsedVoice(true);
+    speech.start();
   }
 
-  function sendSpeech() {
-    speech.stop();
-    void send(speech.transcript, "voz");
+  function sendChat() {
+    const raw = draft.trim();
+    if (!raw) return;
+    if (speech.listening) speech.stop();
+    void send(raw, usedVoice ? "voz" : "texto");
+    setUsedVoice(false);
   }
 
   function backHome() {
+    if (speech.listening) speech.stop();
+    setText("");
+    setUsedVoice(false);
     setLastSent(null);
     setSendError(null);
     setView("inicio");
@@ -219,100 +237,87 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     );
   }
 
-  // ── Hablando ──
-  if (speech.listening || (sending && speech.transcript)) {
-    return (
-      <section aria-live="polite" className="flex flex-col items-center gap-6 p-6 text-lg">
-        <Logo className="h-6 self-start text-brand" />
-        <span className="relative mt-4 flex size-28 items-center justify-center">
-          <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-brand/25 motion-reduce:animate-none" />
-          <span className="relative flex size-28 items-center justify-center rounded-full bg-brand text-white">
-            <Mic className="size-11" aria-hidden />
-          </span>
-        </span>
-        <p className="min-h-[4.5rem] w-full text-center text-xl leading-snug">
-          {speech.transcript || "Te escuchamos. Cuéntalo con tus palabras."}
-        </p>
-        <button
-          onClick={sendSpeech}
-          disabled={!speech.transcript || sending}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand text-lg font-bold text-white disabled:opacity-40"
-        >
-          <Send className="size-5" aria-hidden /> {sending ? "Enviando…" : "Enviar a mi enfermera"}
-        </button>
-        <button
-          onClick={() => {
-            speech.stop();
-            setText(speech.transcript);
-            setView("escribir");
-          }}
-          className="flex min-h-12 items-center gap-2 font-bold text-brand underline underline-offset-4"
-        >
-          <Keyboard className="size-5" aria-hidden /> Prefiero escribirlo
-        </button>
-        {errorBox}
-      </section>
-    );
-  }
-
-  // ── No se encuentra bien: elige cómo contarlo ──
+  // ── No se encuentra bien: chat para contarlo escribiendo o hablando ──
   if (view === "contar") {
+    const recent = messages.slice(-3);
     return (
-      <section className="flex flex-col gap-5 p-6 text-lg">
-        <BackButton onClick={backHome} />
-        <div>
-          <h1 className="font-display text-3xl font-bold">Cuéntanos qué te pasa</h1>
-          <p className="mt-2 text-lg leading-snug text-muted">
-            Con tus palabras. Se lo enviamos a tu enfermera y queda en tu calendario.
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <button
-            onClick={() => setView("escribir")}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl border-2 border-brand bg-surface text-brand active:scale-[0.97]"
-          >
-            <Keyboard className="size-11" strokeWidth={1.75} aria-hidden />
-            <span className="text-xl font-bold">Escribir</span>
+      <div className="flex min-h-[100dvh] flex-col text-lg md:min-h-[780px]">
+        <header className="flex items-center gap-2 border-b border-line px-3 py-2">
+          <button onClick={backHome} aria-label="Volver" className="flex size-12 items-center justify-center text-brand">
+            <ArrowLeft className="size-6" aria-hidden />
           </button>
-          <button
-            onClick={startTalking}
-            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl bg-brand text-white shadow-[0_14px_30px_-14px_var(--brand)] active:scale-[0.97]"
-          >
-            <Mic className="size-11" strokeWidth={1.75} aria-hidden />
-            <span className="text-xl font-bold">Hablar</span>
-          </button>
-        </div>
-        {errorBox}
-      </section>
-    );
-  }
+          <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-brand text-white">
+            <Stethoscope className="size-5" />
+          </span>
+          <span>
+            <span className="block font-bold leading-tight">Tu enfermera</span>
+            <span className="block text-base text-muted">Cuéntanos qué te pasa</span>
+          </span>
+        </header>
 
-  // ── Escribir ──
-  if (view === "escribir") {
-    return (
-      <section className="flex flex-col gap-4 p-6 text-lg">
-        <BackButton onClick={backHome} />
-        <label htmlFor="relato" className="font-display text-2xl font-bold">
-          ¿Cómo te encuentras hoy?
-        </label>
-        <textarea
-          id="relato"
-          autoFocus
-          rows={6}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Por ejemplo: llevo dos días con diarrea, unas seis veces al día."
-          className="rounded-2xl border-2 border-line p-4 text-lg leading-snug focus:border-brand focus:outline-none"
-        />
-        <button
-          disabled={!text.trim() || sending}
-          onClick={() => send(text, "texto")}
-          className="flex min-h-14 items-center justify-center gap-2 rounded-full bg-brand text-lg font-bold text-white disabled:opacity-40"
-        >
-          <Send className="size-5" aria-hidden /> {sending ? "Enviando…" : "Enviar a mi enfermera"}
-        </button>
-        {errorBox}
-      </section>
+        <ul aria-live="polite" className="flex flex-1 flex-col justify-end gap-3 bg-paper px-4 py-5">
+          {recent.map((m) => (
+            <Bubble key={m.id} message={m} />
+          ))}
+          <li className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface px-4 py-3 leading-snug shadow-sm">
+            Hola, {firstName}. ¿Qué te pasa? Escríbelo o pulsa el micrófono y cuéntalo con tus palabras.
+          </li>
+          {speech.listening && (
+            <li className="flex items-center gap-2 self-end text-base font-bold text-rojo">
+              <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-rojo" /> Te escuchamos…
+            </li>
+          )}
+          {sending && <li className="self-end text-base text-muted">Enviando…</li>}
+        </ul>
+
+        {errorBox && <div className="px-4 pt-3">{errorBox}</div>}
+
+        <div className="sticky bottom-0 flex items-end gap-2 border-t border-line bg-surface p-3">
+          <label htmlFor="relato" className="sr-only">
+            Cuéntanos qué te pasa
+          </label>
+          <textarea
+            id="relato"
+            rows={1}
+            value={draft}
+            readOnly={speech.listening}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Escribe aquí…"
+            className="field-sizing-content max-h-40 min-h-14 flex-1 resize-none rounded-3xl border-2 border-line bg-surface px-4 py-3 text-lg leading-snug focus:border-brand focus:outline-none focus-visible:outline-none"
+          />
+          {draft.trim() && !speech.listening ? (
+            <button
+              onClick={sendChat}
+              disabled={sending}
+              aria-label="Enviar a mi enfermera"
+              className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand text-white disabled:opacity-40"
+            >
+              <Send className="size-6" aria-hidden />
+            </button>
+          ) : (
+            <button
+              onClick={toggleMic}
+              disabled={!speech.supported || sending}
+              aria-label={speech.listening ? "Dejar de escuchar" : "Hablar"}
+              aria-pressed={speech.listening}
+              className={cn(
+                "relative flex size-14 shrink-0 items-center justify-center rounded-full text-white disabled:opacity-40",
+                speech.listening ? "bg-rojo" : "bg-brand",
+              )}
+            >
+              {speech.listening && (
+                <span aria-hidden className="absolute inset-0 animate-ping rounded-full bg-rojo/40 motion-reduce:animate-none" />
+              )}
+              {speech.listening ? <Square className="relative size-5 fill-current" aria-hidden /> : <Mic className="size-6" aria-hidden />}
+            </button>
+          )}
+        </div>
+        {speech.listening && (
+          <button onClick={sendChat} className="mx-3 mb-3 min-h-14 rounded-full bg-brand text-lg font-bold text-white">
+            Enviar a mi enfermera
+          </button>
+        )}
+      </div>
     );
   }
 
@@ -475,6 +480,23 @@ function MenuRow({
       {hint && <span className="text-base text-muted">{hint}</span>}
       <ChevronRight className="size-5 text-muted" aria-hidden />
     </button>
+  );
+}
+
+function Bubble({ message: m }: { message: Message }) {
+  return (
+    <li
+      className={cn(
+        "max-w-[85%] rounded-2xl px-4 py-3 leading-snug whitespace-pre-line shadow-sm",
+        m.sender === "paciente" ? "self-end rounded-br-md bg-brand text-white" : "rounded-bl-md bg-surface",
+      )}
+    >
+      {m.body}
+      <span className={cn("mt-1 block text-base", m.sender === "paciente" ? "text-white/85" : "text-muted")}>
+        {m.sender === "enfermeria" ? "Tu enfermera" : m.sender === "sistema" ? "Prospecto oficial" : "Tú"},{" "}
+        {relativeTime(m.createdAt)}
+      </span>
+    </li>
   );
 }
 
