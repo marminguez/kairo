@@ -88,7 +88,7 @@ export function AskCard({
 
   if (result) {
     return (
-      <section aria-live="polite" className="flex flex-col gap-4">
+      <section aria-live="polite" className="flex flex-1 flex-col gap-4">
         <p className="text-muted">Has preguntado: {asked}</p>
         <p className="text-xl leading-snug whitespace-pre-line">{result.answer}</p>
         <div className={cn("flex flex-col gap-2 rounded-2xl p-4", result.shouldReport ? "bg-ambar-tint" : "bg-paper")}>
@@ -131,7 +131,7 @@ export function AskCard({
         )}
         <button
           onClick={() => setResult(null)}
-          className="min-h-14 rounded-full border-2 border-line text-lg font-bold"
+          className="mt-auto min-h-14 rounded-full border-2 border-line text-lg font-bold"
         >
           Hacer otra pregunta
         </button>

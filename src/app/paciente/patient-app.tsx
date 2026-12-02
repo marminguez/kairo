@@ -329,7 +329,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   // ── Duda sobre la medicación ──
   if (view === "duda") {
     return (
-      <div className="flex flex-col gap-4 p-6 text-lg">
+      <div className="flex min-h-[100dvh] flex-col gap-4 p-6 text-lg md:min-h-[780px]">
         <BackButton onClick={backHome} />
         <AskCard
           patient={patient}
