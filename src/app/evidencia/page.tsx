@@ -145,7 +145,7 @@ const DESIGN = [
   },
   {
     decision: "Las alertas las deciden reglas fijas, no la IA",
-    why: "En los ensayos, la alerta saltaba con reglas sencillas: un síntoma grave o que empeora. En el estudio de 2016, cuando un síntoma llegaba a grado 3 o subía dos puntos. Kairo usa la misma lógica (grado 3 o síntoma de alarma en rojo, grado 2 o persistencia en ámbar), auditable y configurable por el servicio.",
+    why: "En los ensayos, la alerta saltaba con reglas sencillas: un síntoma grave o que empeora. En el estudio de 2016, cuando un síntoma llegaba a grado 3 o subía dos puntos. Kairo usa la misma lógica y la completa con la herramienta de triaje telefónico de UKONS: por ejemplo, dos motivos en ámbar a la vez se escalan a rojo. Todas las reglas, con su fuente, están en la página Las reglas del semáforo.",
     refs: [1, 4],
   },
   {

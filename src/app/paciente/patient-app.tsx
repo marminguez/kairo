@@ -24,8 +24,9 @@ const AFTER: Record<Report["triage"]["level"], string> = {
   verde: "Gracias, queda registrado. Tu equipo lo verá antes de tu próxima cita.",
 };
 
-export function PatientApp() {
-  const patientId = useSearchParams().get("p") ?? DEMO_PATIENT_ID;
+export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) {
+  const fromUrl = useSearchParams().get("p");
+  const patientId = fixedId ?? fromUrl ?? DEMO_PATIENT_ID;
   const { data, error, store } = useKairo();
   const [composing, setComposing] = useState(false);
   const [text, setText] = useState("");
@@ -244,8 +245,9 @@ export function PatientApp() {
       </section>
 
       <footer className="border-t border-line pt-4 text-sm leading-snug text-muted">
-        Prototipo de investigación con pacientes ficticios. No es un producto sanitario y no sustituye a tu equipo. No
-        escribas datos personales reales.{" "}
+        {store.mode === "producto"
+          ? "Kairo no sustituye a tu equipo ni a urgencias. Si tienes dolor en el pecho, te falta el aire o sangras, llama al 112."
+          : "Prototipo de investigación con pacientes ficticios. No es un producto sanitario y no sustituye a tu equipo. No escribas datos personales reales."}{" "}
         <Link href="/aviso" className="font-bold text-brand underline underline-offset-4">
           Cómo usa Kairo la IA y los datos
         </Link>

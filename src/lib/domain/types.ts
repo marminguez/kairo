@@ -57,6 +57,8 @@ export interface Patient {
   /** Fecha de la próxima consulta (ISO yyyy-mm-dd) */
   nextVisit: string;
   oncologist: string;
+  /** Producto: cuándo aceptó el paciente el aviso de uso de datos e IA. */
+  consentAt?: string;
 }
 
 export interface Report {

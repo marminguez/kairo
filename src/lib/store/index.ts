@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { createLocalStore } from "./local";
 import { createSupabaseStore } from "./supabase";
 import type { KairoData, KairoStore } from "./types";
@@ -16,10 +16,18 @@ export function getStore(): KairoStore {
   return singleton;
 }
 
+// El producto usa su propia capa de datos (la API del servidor). La demo usa la de por defecto.
+const StoreContext = createContext<KairoStore | null>(null);
+
+export function KairoStoreProvider({ store, children }: { store: KairoStore; children: ReactNode }) {
+  return createElement(StoreContext.Provider, { value: store }, children);
+}
+
 export function useKairo() {
   const [data, setData] = useState<KairoData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const store = typeof window === "undefined" ? null : getStore();
+  const provided = useContext(StoreContext);
+  const store = provided ?? (typeof window === "undefined" ? null : getStore());
 
   const refresh = useCallback(async () => {
     if (!store) return;

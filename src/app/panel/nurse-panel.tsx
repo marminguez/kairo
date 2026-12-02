@@ -1,19 +1,34 @@
 "use client";
 
+import Link from "next/link";
 import { ClipboardList, RotateCcw, Send } from "lucide-react";
 import type { SummaryResponse } from "@/app/api/summary/route";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand";
 import { DayStrip } from "@/components/day-strip";
 import { LevelPill, levelBg } from "@/components/level";
-import { DRUGS, regimenName } from "@/lib/domain/drugs";
+import { DRUGS, regimenWithDose } from "@/lib/domain/drugs";
 import { sortForTriage, summarize, type PatientSummary } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
-import type { Message } from "@/lib/domain/types";
+import type { Message, Patient } from "@/lib/domain/types";
 import { useKairo, type KairoStore } from "@/lib/store";
 import { cn, relativeTime } from "@/lib/utils";
 
-export function NursePanel() {
+/**
+ * Panel de enfermería. Lo usan la demo (datos ficticios, botón de reinicio) y el producto (datos reales,
+ * alta de pacientes y enlace personal, que añade la página del producto con `toolbar` y `extra`).
+ */
+export function NursePanel({
+  variant = "demo",
+  toolbar,
+  extra,
+  empty,
+}: {
+  variant?: "demo" | "producto";
+  toolbar?: ReactNode;
+  extra?: (patient: Patient) => ReactNode;
+  empty?: ReactNode;
+} = {}) {
   const { data, error, store } = useKairo();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [arrived, setArrived] = useState<Set<string>>(new Set());
@@ -42,7 +57,18 @@ export function NursePanel() {
     seen.current = latestByPatient;
   }, [data, list]);
 
-  if (error) return <p className="p-6 text-rojo">{error}</p>;
+  if (error) {
+    return (
+      <p className="p-6 text-rojo">
+        {error}{" "}
+        {variant === "producto" && (
+          <Link href="/producto" className="font-bold underline underline-offset-4">
+            Volver a entrar
+          </Link>
+        )}
+      </p>
+    );
+  }
   if (!data || !store) return <p className="p-6 text-muted">Cargando…</p>;
 
   const selected = list.find((s) => s.patient.id === selectedId) ?? list[0];
@@ -52,21 +78,29 @@ export function NursePanel() {
     <div className="flex min-h-screen flex-col">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-4">
         <Logo className="h-7 text-brand" />
-        <span className="text-muted">Enfermería oncológica, hospital de día</span>
+        <span className="text-muted">
+          {variant === "demo" ? "Enfermería oncológica, hospital de día" : "Enfermería oncológica · Seguimiento de pacientes"}
+        </span>
         <dl className="ml-auto flex gap-5 text-sm">
           <Stat label="Atender hoy" value={count((s) => s.level === "rojo")} dot="bg-rojo" />
           <Stat label="Revisar" value={count((s) => s.level === "ambar")} dot="bg-ambar" />
           <Stat label="Sin registrar" value={count((s) => s.level === "verde" && s.silent)} dot="bg-silencio" />
           <Stat label="Estables" value={count((s) => s.level === "verde" && !s.silent)} dot="bg-verde" />
         </dl>
-        <button
-          onClick={() => store.reset()}
-          title="Volver a los datos de demo"
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted hover:bg-paper"
-        >
-          <RotateCcw className="size-4" aria-hidden /> Reiniciar demo
-        </button>
+        {variant === "demo" ? (
+          <button
+            onClick={() => store.reset()}
+            title="Volver a los datos de demo"
+            className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-muted hover:bg-paper"
+          >
+            <RotateCcw className="size-4" aria-hidden /> Reiniciar demo
+          </button>
+        ) : (
+          toolbar
+        )}
       </header>
+
+      {list.length === 0 && empty}
 
       <div className="grid flex-1 md:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
         <ul aria-label="Pacientes por prioridad" className="flex flex-col gap-2 p-4">
@@ -87,6 +121,7 @@ export function NursePanel() {
             s={selected}
             messages={data.messages.filter((m) => m.patientId === selected.patient.id)}
             store={store}
+            extra={extra?.(selected.patient)}
           />
         )}
       </div>
@@ -137,7 +172,7 @@ function PatientRow({
         <span>
           <span className="block text-lg font-bold">{s.patient.name}</span>
           <span className="block text-sm text-muted">
-            {regimenName(s.patient)} {s.patient.dose}, día {s.dayOfCycle}
+            {regimenWithDose(s.patient)}, día {s.dayOfCycle}
           </span>
           <span className={cn("mt-1 block text-sm", s.level === "rojo" ? "text-rojo font-bold" : s.level === "ambar" ? "text-ambar-ink font-bold" : "text-muted")}>
             {reason}
@@ -152,7 +187,17 @@ function PatientRow({
   );
 }
 
-function Detail({ s, messages, store }: { s: PatientSummary; messages: Message[]; store: KairoStore }) {
+function Detail({
+  s,
+  messages,
+  store,
+  extra,
+}: {
+  s: PatientSummary;
+  messages: Message[];
+  store: KairoStore;
+  extra?: ReactNode;
+}) {
   const [reply, setReply] = useState("");
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [summarizing, setSummarizing] = useState(false);
@@ -188,9 +233,11 @@ function Detail({ s, messages, store }: { s: PatientSummary; messages: Message[]
         <p className="mt-1 text-muted">
           {s.patient.age} años. {s.patient.diagnosis}.
           <br />
-          {regimenName(s.patient)} {s.patient.dose} ({DRUGS[s.patient.drugId]?.schedule}). {s.patient.oncologist}.
+          {regimenWithDose(s.patient)} ({DRUGS[s.patient.drugId]?.schedule}). {s.patient.oncologist}.
         </p>
       </div>
+
+      {extra}
 
       {latest && latest.triage.reasons.length > 0 && (
         <section>

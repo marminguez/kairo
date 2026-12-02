@@ -72,6 +72,36 @@ src/
 supabase/migrations/    Esquema de base de datos
 ```
 
+## Demo y producto
+
+Kairo tiene dos partes que comparten el mismo motor de triaje, la misma IA y las mismas pantallas:
+
+| | Demo | Producto |
+| --- | --- | --- |
+| Dónde | `/demo`, `/paciente`, `/panel` | `/producto` (enfermería) y `/p/<enlace>` (paciente) |
+| Pacientes | Seis ficticios, con botón «Reiniciar demo» | Los que da de alta enfermería |
+| Acceso | Público | Enfermería con el código del centro; cada paciente con su enlace personal y código QR |
+| Datos | Tablas `patients`, `reports`, `messages` | Tablas `prod_*`, solo accesibles desde el servidor |
+| Triaje | En el navegador | Recalculado siempre en el servidor con el historial guardado |
+
+Seguridad del producto: la sesión de enfermería es una cookie httpOnly firmada (12 horas); los enlaces de paciente son tokens aleatorios de 192 bits de los que solo se guarda el hash SHA-256; el paciente acepta un aviso de uso de datos e IA antes de empezar; las tablas `prod_*` tienen RLS sin políticas públicas. En un despliegue real, el código del centro se sustituye por el inicio de sesión corporativo del hospital.
+
+### Activar el producto en Vercel
+
+1. En Supabase, abre **SQL Editor** y ejecuta `supabase/migrations/0004_producto.sql`.
+2. En Vercel, **Settings → Environment Variables**, añade `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Project Settings → API Keys → clave *secret*), `KAIRO_ACCESS_CODE` (el código que usará enfermería) y `KAIRO_SESSION_SECRET` (un texto aleatorio largo).
+3. **Deployments → Redeploy**.
+
+En local no hace falta Supabase: con `KAIRO_ACCESS_CODE` en `.env.local`, los datos del producto se guardan en `.data/producto.json`. Sirve también de plan B sin red.
+
+## Reglas del semáforo
+
+El motor (`src/lib/domain/triage.ts`) sigue la herramienta de triaje telefónico de UKONS v3, CTCAE v5, la guía IC-OS de cardio-oncología y las fichas técnicas. Cada regla, con su fuente, se publica en `/reglas`, generada desde el mismo código.
+
+## Medicamentos
+
+Catálogo de 13 medicamentos del cáncer renal avanzado (antiangiogénicos orales, everolimus, belzutifán e inmunoterapia). Las dudas se responden solo con el prospecto oficial de CIMA (AEMPS); para cualquier otro medicamento que escriba el paciente, Kairo busca su prospecto en la API de CIMA.
+
 ## Marca
 
 Logotipo y monograma en `public/brand/` (pizarra `#2F495D` y versión blanca). En el código se usan como componentes en `src/components/brand.tsx`. Paleta: pizarra sobre papel crema `#F6F2EA`; el verde, ámbar y rojo del semáforo son los únicos colores vivos. Títulos en Figtree, texto en Atkinson Hyperlegible.

@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Plantilla de variables (sí se sube)
 !.env.example
+
+# Datos del producto en modo local (desarrollo)
+.data/

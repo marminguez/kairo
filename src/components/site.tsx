@@ -47,6 +47,12 @@ export function SiteFooter() {
           <Link href="/evidencia" className="underline underline-offset-4">
             La evidencia científica
           </Link>
+          <Link href="/reglas" className="underline underline-offset-4">
+            Las reglas del semáforo
+          </Link>
+          <Link href="/producto" className="underline underline-offset-4">
+            Acceso para centros
+          </Link>
           <Link href="/aviso" className="underline underline-offset-4">
             Cómo usa Kairo la IA y los datos
           </Link>

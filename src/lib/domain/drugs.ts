@@ -162,3 +162,10 @@ export function hasImmunotherapy(patient: { drugId: string; coDrugIds?: string[]
 export function regimenName(patient: { drugId: string; coDrugIds?: string[] }): string {
   return [patient.drugId, ...(patient.coDrugIds ?? [])].map((id) => DRUGS[id]?.name ?? id).join(" + ");
 }
+
+/** Esquema con la dosis del fármaco oral: "Axitinib 5 mg cada 12 h + Pembrolizumab". */
+export function regimenWithDose(patient: { drugId: string; coDrugIds?: string[]; dose: string }): string {
+  const main = `${DRUGS[patient.drugId]?.name ?? patient.drugId} ${patient.dose}`;
+  const others = (patient.coDrugIds ?? []).map((id) => DRUGS[id]?.name ?? id);
+  return [main, ...others].join(" + ");
+}
