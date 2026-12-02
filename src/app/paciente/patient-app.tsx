@@ -1,13 +1,27 @@
 "use client";
 
-import { ArrowLeft, Check, Keyboard, MessageCircleQuestion, Mic, Phone, Send } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarClock,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  Keyboard,
+  MessageCircleQuestion,
+  MessagesSquare,
+  Mic,
+  Phone,
+  Send,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand";
 import { AskCard } from "./ask-card";
+import { Conversations, NextVisit, StatusCalendar } from "./patient-screens";
 import { DEMO_PATIENT_ID } from "@/lib/demo/seed";
-import { DRUGS, hasImmunotherapy, regimenName } from "@/lib/domain/drugs";
+import { DRUGS, hasImmunotherapy } from "@/lib/domain/drugs";
 import { summarize } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
 import { isEmergency, triage } from "@/lib/domain/triage";
@@ -45,7 +59,7 @@ function list(items: string[]): string {
   return items.length <= 1 ? (items[0] ?? "") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`;
 }
 
-type View = "inicio" | "escribir" | "duda";
+type View = "inicio" | "escribir" | "duda" | "cita" | "historial" | "calendario";
 
 export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) {
   const fromUrl = useSearchParams().get("p");
@@ -284,31 +298,52 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     );
   }
 
-  // ── Inicio: una acción principal ──
+  // ── Cita, conversaciones y calendario ──
+  if (view === "cita" || view === "historial" || view === "calendario") {
+    return (
+      <div className="flex flex-col gap-4 p-6 text-lg">
+        <BackButton onClick={backHome} />
+        {view === "cita" && <NextVisit s={s} />}
+        {view === "historial" && <Conversations messages={messages} />}
+        {view === "calendario" && <StatusCalendar s={s} />}
+      </div>
+    );
+  }
+
+  // ── Inicio ──
   return (
-    <div className="flex flex-col gap-8 p-6 text-lg">
+    <div className="flex flex-col gap-7 p-6 text-lg">
       <header>
         <Logo className="h-6 text-brand" />
         <h1 className="mt-6 font-display text-3xl font-bold">Hola, {firstName}</h1>
-        <p className="mt-2 text-lg leading-snug text-muted">
-          Próxima cita en {s.daysToVisit} días con {patient.oncologist}.
-        </p>
       </header>
 
       {nurseNews && <NurseNews message={nurseNews} />}
 
-      <section className="flex flex-col items-center gap-5">
-        <button
-          onClick={startTalking}
-          className="flex size-48 flex-col items-center justify-center gap-2 rounded-full bg-brand text-white shadow-[0_12px_32px_-12px_var(--brand)] active:scale-95"
-        >
-          <Mic className="size-12" aria-hidden />
-          <span className="max-w-[10ch] text-center text-xl leading-tight font-bold">Contar cómo estoy</span>
-        </button>
+      <section aria-labelledby="como-estas" className="flex flex-col gap-4">
+        <h2 id="como-estas" className="font-display text-xl font-bold">
+          ¿Cómo te encuentras hoy?
+        </h2>
+        <div className="grid grid-cols-2 gap-3">
+          <button
+            onClick={() => setView("escribir")}
+            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl border-2 border-brand bg-surface text-brand active:scale-[0.97]"
+          >
+            <Keyboard className="size-11" strokeWidth={1.75} aria-hidden />
+            <span className="text-xl font-bold">Escribir</span>
+          </button>
+          <button
+            onClick={startTalking}
+            className="flex aspect-square flex-col items-center justify-center gap-3 rounded-3xl bg-brand text-white shadow-[0_14px_30px_-14px_var(--brand)] active:scale-[0.97]"
+          >
+            <Mic className="size-11" strokeWidth={1.75} aria-hidden />
+            <span className="text-xl font-bold">Hablar</span>
+          </button>
+        </div>
         <button
           onClick={() => send("Hoy me encuentro bien", "texto")}
           disabled={sending}
-          className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full border-2 border-line text-lg font-bold"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-verde-tint text-lg font-bold text-ink active:scale-[0.98]"
         >
           <Check className="size-6 text-verde" aria-hidden /> {sending ? "Enviando…" : "Hoy estoy bien"}
         </button>
@@ -316,52 +351,70 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
 
       {errorBox}
 
-      <nav className="flex flex-col items-start gap-1 border-t border-line pt-4">
-        <button
-          onClick={() => setView("escribir")}
-          className="flex min-h-12 items-center gap-3 text-left font-bold text-brand underline underline-offset-4"
-        >
-          <Keyboard className="size-6" aria-hidden /> Prefiero escribirlo
-        </button>
-        <button
-          onClick={() => setView("duda")}
-          className="flex min-h-12 items-center gap-3 text-left font-bold text-brand underline underline-offset-4"
-        >
-          <MessageCircleQuestion className="size-6" aria-hidden /> Tengo una duda sobre mi medicación
-        </button>
-      </nav>
+      <section aria-labelledby="dudas" className="flex flex-col gap-3">
+        <h2 id="dudas" className="text-lg leading-snug text-muted">
+          Consulta aquí las dudas sobre tu medicación
+        </h2>
+        <MenuRow icon={MessageCircleQuestion} label="Tengo una duda" onClick={() => setView("duda")} strong />
+      </section>
 
-      {messages.length > 0 && (
-        <section>
-          <h2 className="font-display text-xl font-bold">Tus mensajes</h2>
-          <ul className="mt-3 flex flex-col gap-3">
-            {messages.slice(-4).map((m) => (
-              <li
-                key={m.id}
-                className={cn(
-                  "max-w-[90%] rounded-2xl px-4 py-3 text-lg leading-snug whitespace-pre-line",
-                  m.sender === "paciente" ? "self-end bg-brand text-white" : "bg-paper",
-                )}
-              >
-                {m.body}
-                <span className={cn("mt-1 block text-base", m.sender === "paciente" ? "text-white/85" : "text-muted")}>
-                  {m.sender === "enfermeria" ? "Tu enfermera" : m.sender === "sistema" ? "Prospecto oficial" : "Tú"},{" "}
-                  {relativeTime(m.createdAt)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section aria-labelledby="otras" className="flex flex-col gap-3">
+        <h2 id="otras" className="text-lg text-muted">
+          Otras consultas
+        </h2>
+        <MenuRow
+          icon={CalendarClock}
+          label="Cuándo es mi próxima cita"
+          onClick={() => setView("cita")}
+        />
+        <MenuRow icon={MessagesSquare} label="Mis conversaciones" onClick={() => setView("historial")} />
+        <MenuRow icon={CalendarDays} label="Cómo he estado" onClick={() => setView("calendario")} />
+      </section>
 
       <footer className="text-base leading-snug text-muted">
         {store.mode !== "producto" && "Prototipo con pacientes ficticios. "}
         <Link href="/aviso" className="font-bold text-brand underline underline-offset-4">
           Cómo funciona Kairo
         </Link>
-        <span className="block">Tratamiento: {regimenName(patient)}, día {s.dayOfCycle}.</span>
       </footer>
     </div>
+  );
+}
+
+function MenuRow({
+  icon: Icon,
+  label,
+  hint,
+  onClick,
+  strong,
+}: {
+  icon: LucideIcon;
+  label: string;
+  hint?: string;
+  onClick: () => void;
+  strong?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "flex min-h-16 items-center gap-4 rounded-2xl px-4 text-left active:scale-[0.98]",
+        strong ? "border-2 border-brand bg-brand-tint" : "border-2 border-line bg-surface hover:border-brand",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-10 shrink-0 items-center justify-center rounded-full",
+          strong ? "bg-brand text-white" : "bg-paper text-brand",
+        )}
+      >
+        <Icon className="size-5" />
+      </span>
+      <span className="flex-1 text-lg font-bold">{label}</span>
+      {hint && <span className="text-base text-muted">{hint}</span>}
+      <ChevronRight className="size-5 text-muted" aria-hidden />
+    </button>
   );
 }
 
