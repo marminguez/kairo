@@ -40,5 +40,8 @@ export function extractLocal(text: string): { symptoms: SymptomEntry[]; measurem
   }
   const MISSED = ["no me he tomado", "no me la he tomado", "no me las he tomado", "he dejado la pastilla", "he dejado el tratamiento", "he dejado de tomar", "me he saltado", "me salte", "se me olvido tomar", "se me ha olvidado tomar", "no la he tomado", "no las he tomado"];
   if (MISSED.some((w) => t.includes(w))) measurements.missedDose = true;
+  const FEVER = ["fiebre", "febricula", "escalofrios", "tiritona", "tiritando", "destemplad"];
+  const NEGATED = /\b(no tengo|no he tenido|sin|ni)\s+(fiebre|febricula|escalofrios)/;
+  if (FEVER.some((w) => t.includes(w)) && !NEGATED.test(t)) measurements.feverReported = true;
   return { symptoms, measurements };
 }

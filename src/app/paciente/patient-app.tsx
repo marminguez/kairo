@@ -54,6 +54,7 @@ function understood(report: Report): string[] {
   const m = report.measurements;
   if (m.systolic && m.diastolic) items.push(`tensión ${m.systolic}/${m.diastolic}`);
   if (m.temperature) items.push(`temperatura ${m.temperature.toLocaleString("es-ES")} °C`);
+  if (m.feverReported && !m.temperature) items.push("fiebre");
   if (m.missedDose) items.push("que no has tomado alguna dosis");
   return items;
 }
@@ -72,6 +73,8 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   const [text, setText] = useState("");
   const [voiceBase, setVoiceBase] = useState("");
   const [usedVoice, setUsedVoice] = useState(false);
+  // Si dice que tiene fiebre sin dar la temperatura, Kairo le pregunta antes de enviar.
+  const [feverAsk, setFeverAsk] = useState<{ raw: string; source: Report["source"] } | null>(null);
   const [sending, setSending] = useState(false);
   const [lastSent, setLastSent] = useState<Report | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -90,7 +93,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   const since = s.latest?.createdAt ?? "";
   const nurseNews = messages.filter((m) => m.sender === "enfermeria" && m.createdAt > since).at(-1);
 
-  async function send(raw: string, source: Report["source"]) {
+  async function send(raw: string, source: Report["source"], askFever = false) {
     if (!store || !raw.trim()) return;
     setSending(true);
     setSendError(null);
@@ -102,6 +105,12 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
       });
       if (!res.ok) throw new Error();
       const { symptoms, measurements, engine } = (await res.json()) as ExtractResponse;
+      if (askFever && measurements.feverReported && measurements.temperature === undefined) {
+        setFeverAsk({ raw, source });
+        setText("");
+        return;
+      }
+      setFeverAsk(null);
       const result = triage(symptoms, measurements, s.reports, undefined, new Date(), {
         immunotherapy: hasImmunotherapy(patient!),
       });
@@ -142,11 +151,17 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     const raw = draft.trim();
     if (!raw) return;
     if (speech.listening) speech.stop();
-    void send(raw, usedVoice ? "voz" : "texto");
+    if (feverAsk) {
+      // Respuesta a la pregunta del termómetro: se une a lo que ya contó y se envía sin volver a preguntar.
+      void send(`${feverAsk.raw}. Temperatura: ${raw}`, feverAsk.source);
+    } else {
+      void send(raw, usedVoice ? "voz" : "texto", true);
+    }
     setUsedVoice(false);
   }
 
   function backHome() {
+    setFeverAsk(null);
     if (speech.listening) speech.stop();
     setText("");
     setUsedVoice(false);
@@ -267,6 +282,25 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
               <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-rojo" /> Te escuchamos…
             </li>
           )}
+          {feverAsk && (
+            <>
+              <li className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand px-4 py-3 leading-snug text-white shadow-sm">
+                {feverAsk.raw}
+              </li>
+              <li className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface px-4 py-3 leading-snug shadow-sm">
+                ¿Te has puesto el termómetro? Escribe o di cuánto marca, por ejemplo <strong>38,2</strong>.
+              </li>
+              <li>
+                <button
+                  onClick={() => void send(feverAsk.raw, feverAsk.source)}
+                  disabled={sending}
+                  className="min-h-12 rounded-full border-2 border-brand bg-surface px-4 font-bold text-brand"
+                >
+                  No tengo termómetro
+                </button>
+              </li>
+            </>
+          )}
           {sending && <li className="self-end text-base text-muted">Enviando…</li>}
         </ul>
 
@@ -282,7 +316,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
             value={draft}
             readOnly={speech.listening}
             onChange={(e) => setText(e.target.value)}
-            placeholder="Escribe aquí…"
+            placeholder={feverAsk ? "Por ejemplo: 38,2" : "Escribe aquí…"}
             className="field-sizing-content max-h-40 min-h-14 flex-1 resize-none rounded-3xl border-2 border-line bg-surface px-4 py-3 text-lg leading-snug focus:border-brand focus:outline-none focus-visible:outline-none"
           />
           {draft.trim() && !speech.listening ? (

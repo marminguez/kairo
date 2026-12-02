@@ -21,6 +21,9 @@ const Output = z.object({
   temperature: z.number().nullable().describe("Temperatura en ºC si la menciona, si no null"),
   systolic: z.number().nullable().describe("Tensión sistólica en mmHg si la menciona, si no null"),
   diastolic: z.number().nullable().describe("Tensión diastólica en mmHg si la menciona, si no null"),
+  feverReported: z
+    .boolean()
+    .describe("true si el paciente dice que tiene o ha tenido fiebre, febrícula o escalofríos, aunque no dé la temperatura"),
   missedDose: z
     .boolean()
     .describe("true si el paciente dice que ha dejado, olvidado o se ha saltado tomas de su tratamiento oncológico"),
@@ -45,6 +48,7 @@ Reglas:
 - Elige el grado cuya descripción encaje mejor con lo que cuenta. Ante la duda entre dos grados, elige el más alto: es más seguro que lo revise un profesional.
 - "evidence" debe ser un fragmento literal y breve del texto del paciente.
 - Interpreta expresiones coloquiales: "cada dos por tres" o "no salgo del baño" en diarrea indican muchas deposiciones; "no me tengo en pie" indica cansancio que impide cuidarse.
+- "feverReported" es true si dice que tiene fiebre, febrícula, escalofríos o tiritona, dé o no la temperatura. Si la niega, false.
 - "missedDose" es true solo si el paciente dice que no se ha tomado, ha dejado o se ha saltado su tratamiento oncológico.
 - "ictericia" es solo para ojos amarillos, orina muy oscura o heces muy claras. La piel o las manos amarillentas sin ojos amarillos son un efecto conocido del sunitinib: no las registres como ictericia.
 - "dolor" es para dolores que no sean de cabeza ni de pecho (espalda, barriga, huesos…). Si el dolor es en el pecho, usa dolor_toracico; si es de cabeza, cefalea.
@@ -85,6 +89,7 @@ export async function extractWithAI(
     measurements.diastolic = out.diastolic;
   }
   if (out.missedDose) measurements.missedDose = true;
+  if (out.feverReported) measurements.feverReported = true;
   return {
     symptoms: out.symptoms
       .filter((s) => s.grade > 0)

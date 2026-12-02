@@ -80,6 +80,13 @@ describe("persistencia combinada", () => {
 });
 
 describe("reglas nuevas (UKONS, CTCAE, fichas técnicas)", () => {
+  it("fiebre referida sin temperatura es rojo; con temperatura normal manda la medida", () => {
+    const r = triage([], { feverReported: true }, [], undefined, NOW);
+    expect(r.level).toBe("rojo");
+    expect(r.reasons[0].rule).toBe("fiebre.referida");
+    expect(triage([], { feverReported: true, temperature: 36.8 }, [], undefined, NOW).level).toBe("verde");
+  });
+
   it("fiebre desde 37,5 ºC y temperatura baja por debajo de 36 ºC", () => {
     expect(triage([], { temperature: 37.5 }, [], undefined, NOW).level).toBe("rojo");
     expect(triage([], { temperature: 37.4 }, [], undefined, NOW).level).toBe("verde");

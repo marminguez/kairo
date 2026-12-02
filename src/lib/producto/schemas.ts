@@ -39,6 +39,7 @@ export const ReportBody = z.object({
       systolic: z.number().int().min(50).max(300).optional(),
       diastolic: z.number().int().min(30).max(200).optional(),
       missedDose: z.boolean().optional(),
+      feverReported: z.boolean().optional(),
     })
     .default({}),
 });

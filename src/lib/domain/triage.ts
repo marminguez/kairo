@@ -109,7 +109,7 @@ export function triage(
     }
   }
 
-  const { temperature, systolic, diastolic, missedDose } = measurements;
+  const { temperature, systolic, diastolic, missedDose, feverReported } = measurements;
   if (temperature !== undefined) {
     const t = `${temperature.toFixed(1).replace(".", ",")} ºC`;
     if (temperature >= config.feverC) {
@@ -117,6 +117,9 @@ export function triage(
     } else if (temperature < config.hypothermiaC) {
       reasons.push({ level: "rojo", rule: "hipotermia", text: `Temperatura baja: ${t}` });
     }
+  } else if (feverReported) {
+    // Fiebre referida sin termómetro: en oncología se trata como fiebre hasta que se demuestre lo contrario.
+    reasons.push({ level: "rojo", rule: "fiebre.referida", text: "Dice tener fiebre o escalofríos, sin temperatura medida" });
   }
   if (systolic !== undefined && diastolic !== undefined) {
     const bp = `${systolic}/${diastolic} mmHg`;
@@ -273,6 +276,15 @@ export const RULES: RuleDoc[] = [
     title: "Temperatura de 37,5 ºC o más, o por debajo de 36 ºC",
     detail: "Umbral de UKONS para pacientes en tratamiento oncológico, oral o intravenoso.",
     sources: [SOURCES.ukons],
+  },
+  {
+    code: "fiebre.referida",
+    level: "rojo",
+    title: "Dice tener fiebre o escalofríos y no da la temperatura",
+    detail:
+      "Kairo le pide que se ponga el termómetro. Si no puede medirla, se trata como fiebre: en tratamiento oncológico no se espera a confirmarla.",
+    sources: [SOURCES.ukons],
+    isNew: true,
   },
   {
     code: "hta.grave",

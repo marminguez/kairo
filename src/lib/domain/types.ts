@@ -40,6 +40,8 @@ export interface Measurements {
   diastolic?: number;
   /** El paciente dice que ha dejado o se ha saltado tomas del tratamiento. */
   missedDose?: boolean;
+  /** Dice tener fiebre o escalofríos pero no da la temperatura. */
+  feverReported?: boolean;
 }
 
 export interface Patient {

@@ -34,4 +34,10 @@ describe("extractor local: reglas nuevas", () => {
     const r = extractLocal("Tengo las manos un poco amarillas");
     expect(r.symptoms.map((s) => s.id)).not.toContain("ictericia");
   });
+  it("detecta fiebre sin temperatura y respeta la negación", () => {
+    expect(extractLocal("Tengo mucha fiebre").measurements.feverReported).toBe(true);
+    expect(extractLocal("Tengo escalofríos desde anoche").measurements.feverReported).toBe(true);
+    expect(extractLocal("No tengo fiebre, solo cansancio").measurements.feverReported).toBeUndefined();
+    expect(extractLocal("Tengo fiebre, 38,2").measurements.temperature).toBe(38.2);
+  });
 });
