@@ -10,7 +10,7 @@ Proyecto para el **Hackathon Salud 2026**, reto Instituto #SaludsinBulos: telemo
 
 ## Cómo funciona
 
-1. **El paciente habla, no rellena formularios.** Desde el móvil cuenta cómo está, o pulsa "Hoy estoy bien".
+1. **El paciente habla, no rellena formularios.** Desde el móvil pulsa "Estoy bien" o, si no, lo cuenta en un chat hablando o escribiendo.
 2. **La IA extrae y gradúa síntomas.** Diarrea, síndrome mano-pie, fatiga, tensión arterial, fiebre…
 3. **Reglas clínicas fijas deciden la prioridad.** Verde, ámbar o rojo. La IA nunca decide sola el nivel de alerta: las reglas son auditables y configurables por el servicio (`src/lib/domain/triage.ts`).
 4. **Enfermería ve en tiempo real quién necesita atención**, por qué, qué ha contado el paciente y la acción sugerida, y le responde desde el panel.
