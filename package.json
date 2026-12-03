@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "db:seed": "tsx --env-file=.env.local scripts/seed.ts"
+    "db:seed": "tsx --env-file=.env.local scripts/seed.ts",
+    "test:medgemma": "tsx --env-file-if-exists=.env.local scripts/medgemma-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

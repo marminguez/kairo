@@ -38,6 +38,16 @@ Añade `ANTHROPIC_API_KEY` en `.env.local`. Sin clave, o si la IA falla, Kairo u
 
 La voz usa el reconocimiento del navegador: funciona en Chrome, Edge y Safari, en español.
 
+### Con un modelo médico abierto en local (prueba)
+
+`npm run test:medgemma` compara la extracción de MedGemma 1.5 4B, que corre en el portátil sin enviar datos fuera, con Claude y con el extractor local. Usa las mismas instrucciones que la app y mide si el semáforo sale igual:
+
+```bash
+brew install llama.cpp
+llama-server -hf unsloth/medgemma-1.5-4b-it-GGUF:UD-Q4_K_XL --jinja --port 8080   # la primera vez descarga ~3 GB
+npm run test:medgemma
+```
+
 ### Con Supabase (sincronizar entre dispositivos)
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
