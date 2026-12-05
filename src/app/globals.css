@@ -24,6 +24,8 @@
   --ambar-tint: #fbefd2;
   --rojo: #c2353e;
   --rojo-tint: #f9e0e2;
+  /* Rojo de la pantalla de alerta: con blanco da 7,17:1 (WCAG AAA). */
+  --rojo-alerta: #a8222b;
   --silencio: #8a93a3;
 }
 
@@ -43,6 +45,7 @@
   --color-ambar-tint: var(--ambar-tint);
   --color-rojo: var(--rojo);
   --color-rojo-tint: var(--rojo-tint);
+  --color-rojo-alerta: var(--rojo-alerta);
   --color-silencio: var(--silencio);
   --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
   --font-display: "Figtree Variable", "Atkinson Hyperlegible", system-ui, sans-serif;

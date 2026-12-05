@@ -10,7 +10,6 @@ import {
   MessageCircleQuestion,
   MessagesSquare,
   Mic,
-  Phone,
   Send,
   Smile,
   Square,
@@ -21,6 +20,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand";
+import { AlertScreen } from "./alert-screen";
 import { AskCard } from "./ask-card";
 import { BackButton, Conversations, NextVisit, StatusCalendar, list, understood } from "./patient-screens";
 import { DEMO_PATIENT_ID } from "@/lib/demo/seed";
@@ -166,44 +166,14 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     const heard = items.length > 0 && <p className="text-lg leading-snug">Nos has contado: {list(items)}.</p>;
 
     if (lastSent.triage.level === "rojo") {
-      const now = isEmergency(lastSent.symptoms);
-      const oral = DRUGS[patient.drugId]?.route === "oral";
       return (
-        <section
-          role="alert"
-          className="flex min-h-[100dvh] flex-col gap-6 bg-rojo p-6 text-white md:min-h-[780px] md:rounded-[2rem]"
-        >
-          <Logo className="h-6 self-start text-white" />
-          <h1 className="font-display text-3xl leading-tight font-bold">
-            {now ? "Llama ahora al 112" : "Esto necesita atención hoy"}
-          </h1>
-          <p className="text-xl leading-snug">
-            {now
-              ? "Lo que nos cuentas no puede esperar. Llama al 112 o ve a urgencias."
-              : "El equipo de enfermería ya tiene el aviso y te llamará hoy. Ten el teléfono cerca."}
-          </p>
-          {now && oral && (
-            <p className="text-xl leading-snug">No tomes la siguiente dosis hasta hablar con tu equipo.</p>
-          )}
-          <a
-            href="tel:112"
-            className="flex min-h-16 items-center justify-center gap-3 rounded-full bg-white text-xl font-bold text-rojo"
-          >
-            <Phone className="size-6" aria-hidden /> Llamar al 112
-          </a>
-          {!now && (
-            <p className="text-lg leading-snug">
-              Llama al 112 si te falta el aire, te duele el pecho, sangras o te notas confuso.
-            </p>
-          )}
-          {nurseNews && <NurseNews message={nurseNews} tone="rojo" />}
-          <div className="mt-auto flex flex-col gap-4 border-t border-white/30 pt-5">
-            {heard}
-            <button onClick={backHome} className="min-h-14 rounded-full border-2 border-white text-lg font-bold">
-              Volver al inicio
-            </button>
-          </div>
-        </section>
+        <AlertScreen
+          emergency={isEmergency(lastSent.symptoms)}
+          oralDrug={DRUGS[patient.drugId]?.route === "oral"}
+          nurseNews={nurseNews}
+          sentAt={lastSent.createdAt}
+          onHome={backHome}
+        />
       );
     }
 

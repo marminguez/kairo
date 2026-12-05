@@ -216,6 +216,8 @@ const QUICK = [
   "Ven mañana al hospital de día.",
   "Sigue así y avísanos si empeora.",
 ];
+// En rojo, el paciente ve «Enfermería te va a llamar»: la respuesta tiene que ser inmediata.
+const QUICK_ROJO = ["Te llamo ahora.", "Ven hoy al hospital de día."];
 
 function Detail({
   s,
@@ -389,7 +391,7 @@ function Detail({
           ))}
         </ul>
         <div className="mt-3 flex flex-wrap gap-2" aria-label="Respuestas rápidas">
-          {QUICK.map((q) => (
+          {(s.level === "rojo" ? QUICK_ROJO : QUICK).map((q) => (
             <button
               key={q}
               onClick={() => setReply(q)}
