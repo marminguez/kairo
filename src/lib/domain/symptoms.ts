@@ -50,7 +50,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   fatiga: {
     id: "fatiga",
     label: "Cansancio",
-    patientWords: ["cansado", "cansada", "agotado", "agotada", "sin fuerzas", "fatiga"],
+    patientWords: ["cansado", "cansada", "agotado", "agotada", "sin fuerzas", "fatiga", "no me tengo en pie"],
     grades: {
       1: "Se alivia descansando",
       2: "No se alivia descansando y limita algunas tareas",

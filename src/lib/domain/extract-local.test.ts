@@ -41,3 +41,43 @@ describe("extractor local: reglas nuevas", () => {
     expect(extractLocal("Tengo fiebre, 38,2").measurements.temperature).toBe(38.2);
   });
 });
+
+describe("extractor local: casos del banco de pruebas (5 de diciembre)", () => {
+  it("lee la tensión dicha a la española", () => {
+    expect(extractLocal("Tengo 16 de alta y 10 de baja").measurements).toMatchObject({ systolic: 160, diastolic: 100 });
+    expect(extractLocal("Me ha dado 18,4 de alta y 11 de baja").measurements).toMatchObject({ systolic: 184, diastolic: 110 });
+    expect(extractLocal("La tensión me marca 16/10").measurements).toMatchObject({ systolic: 160, diastolic: 100 });
+  });
+  it("detecta la pastilla olvidada dicha de otras formas", () => {
+    expect(extractLocal("Ayer se me olvidó la pastilla").measurements.missedDose).toBe(true);
+    expect(extractLocal("Me salté la dosis de la noche").measurements.missedDose).toBe(true);
+    expect(extractLocal("Me olvidé del todo de la medicación").measurements.missedDose).toBe(true);
+    expect(extractLocal("Me olvidé de llamar a mi hija").measurements.missedDose).toBeUndefined();
+  });
+  it("entiende números con letra y rangos, y se queda con el más alto", () => {
+    const g = (t: string) => extractLocal(t).symptoms.find((s) => s.id === "diarrea")?.grade;
+    expect(g("Tengo diarrea, unas cuatro o cinco veces al día")).toBe(2);
+    expect(g("Desde ayer tengo diarrea, unas cinco veces al día")).toBe(2);
+    expect(g("Diarrea, tres veces hoy")).toBe(1);
+    expect(g("Diarrea, seis o siete veces al día")).toBe(3);
+    expect(g("No salgo del baño, diarrea todo el rato")).toBe(3);
+  });
+  it("gradúa náuseas que hacen comer menos y cansancio que no deja tenerse en pie", () => {
+    expect(extractLocal("Tengo náuseas y estoy comiendo menos").symptoms).toContainEqual(
+      expect.objectContaining({ id: "nauseas", grade: 2 }),
+    );
+    expect(extractLocal("Estoy que no me tengo en pie").symptoms).toContainEqual(
+      expect.objectContaining({ id: "fatiga", grade: 3 }),
+    );
+  });
+  it("la frase de la demo sigue dando lo mismo", () => {
+    const r = extractLocal("Desde ayer tengo diarrea, unas cinco veces al día, me arden mucho las plantas de los pies y tengo 38,4 de fiebre");
+    expect(r.symptoms).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: "diarrea", grade: 2 }),
+        expect.objectContaining({ id: "mano_pie", grade: 2 }),
+      ]),
+    );
+    expect(r.measurements).toMatchObject({ temperature: 38.4, feverReported: true });
+  });
+});
