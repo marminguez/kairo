@@ -74,6 +74,19 @@ describe("extractor local: fallos graves de los casos sintéticos", () => {
     expect(extractLocal("Me pica la piel en el pecho").symptoms.map((s) => s.id)).not.toContain("dolor_toracico");
     expect(extractLocal("Noto como una presión en el pecho cuando subo las escaleras").symptoms.map((s) => s.id)).toContain("dolor_toracico");
   });
+  it("el dolor en el pecho y la falta de aire se detectan dichos de muchas formas", () => {
+    for (const text of [
+      "Tengo un dolor fuerte en el pecho y me cuesta respirar",
+      "Me aprieta mucho en el pecho",
+      "Siento una opresión en el pecho",
+      "Me duele aquí, en el centro del pecho",
+    ]) {
+      expect(level(text)).toBe("rojo");
+      expect(extractLocal(text).symptoms.map((s) => s.id)).toContain("dolor_toracico");
+    }
+    expect(extractLocal("Me cuesta respirar al subir la escalera").symptoms.map((s) => s.id)).toContain("disnea");
+    expect(extractLocal("No me duele el pecho").symptoms.map((s) => s.id)).not.toContain("dolor_toracico");
+  });
   it("no toma «no me he tomado la temperatura» por una dosis olvidada", () => {
     expect(extractLocal("Hoy no me he tomado la temperatura").measurements.missedDose).toBeUndefined();
     expect(extractLocal("se me a olvidado la pastilla dos días").measurements.missedDose).toBe(true);

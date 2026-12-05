@@ -166,7 +166,16 @@ export function extractLocal(text: string): { symptoms: SymptomEntry[]; measurem
     if (id === "mareo" && !/mareo(?! de estomago)|maread|vertigo|vueltas|gira|inestable/.test(t)) continue;
     if (id === "caida" && /casi me caigo/.test(t) && !/me he caido|me cai\b|me he ido al suelo/.test(t)) continue;
     if (id === "mano_pie") words = words.filter((w) => w !== "pies" || !/\bde pie\b/.test(t));
-    const { hit, negated } = findHit(t, words);
+    let { hit, negated } = findHit(t, words);
+    // Dolor en el pecho dicho de mil formas ("dolor fuerte en el pecho", "me aprieta aquí en el pecho"):
+    // cualquier palabra de dolor u opresión cerca de "pecho", en la misma frase. "Me pica en el pecho" no cuenta.
+    if (id === "dolor_toracico" && !hit) {
+      const m = t.match(/\b(dolor|duele|duelen|opresion|presion|aprieta|pinchazo|punzada|quema|ardor)\b[^.;]{0,25}\bpecho\b|\bpecho\b[^.;]{0,15}\b(dolor|duele|duelen|aprieta|oprime|quema)\b/);
+      if (m && m.index !== undefined) {
+        if (negatedAt(t, m.index)) negated = true;
+        else hit = m[0];
+      }
+    }
     anyNegated ||= negated;
     if (!hit) continue;
     let grade: Grade = 1;

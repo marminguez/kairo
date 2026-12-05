@@ -11,8 +11,9 @@ import type { Message } from "@/lib/domain/types";
  *
  * Estados:
  * - Urgencia («Llama ahora al 112»): rojo completo, el 112 es la acción principal.
- * - 1 · Esperando: fondo blanco, franja roja. «Enfermería te va a llamar».
- * - 2 · Enfermería ha respondido: fondo blanco, franja roja. Su mensaje, grande.
+ * - 1 · Recibido: fondo blanco, franja roja. «Enfermería ha recibido tu aviso» con la hora, y la hora a la que,
+ *   si no ha hablado con enfermería, debe llamar a oncología. No promete una llamada ni un plazo del equipo.
+ * - 2 · Visto: fondo blanco, franja roja. «Enfermería ha visto tu aviso» con la hora, y su mensaje, grande.
  * - 3 · Pasa el plazo sin respuesta: rojo completo. «Llama tú a oncología».
  *
  * Contraste: texto blanco sobre rojo-alerta (#a8222b) y rojo-alerta sobre blanco = 7,17:1 (WCAG AAA).
@@ -23,6 +24,9 @@ export const PLAZO_MINUTOS = 60;
 
 /** Teléfono del servicio de oncología del centro. Sin él (demo), el botón se ve pero no llama. */
 const ONCOLOGY_PHONE = process.env.NEXT_PUBLIC_KAIRO_TELEFONO_ONCOLOGIA?.replace(/[^\d+]/g, "") || null;
+
+const HOUR = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
+const at = (iso: string | number) => HOUR.format(new Date(iso));
 
 export function AlertScreen({
   emergency,
@@ -61,7 +65,8 @@ export function AlertScreen({
     if (taps.current.length >= 3) setForced(true);
   }
 
-  const overdue = forced || now - new Date(sentAt).getTime() > PLAZO_MINUTOS * 60_000;
+  const sent = new Date(sentAt).getTime();
+  const overdue = forced || now - sent > PLAZO_MINUTOS * 60_000;
 
   if (emergency) {
     return (
@@ -102,19 +107,28 @@ export function AlertScreen({
       </p>
       <div className="flex flex-1 flex-col gap-5 p-6">
         {nurseNews ? (
-          <div aria-live="assertive" className="rounded-2xl bg-brand-tint p-5">
-            <p className="text-lg">Enfermería te ha escrito</p>
-            <p className="mt-1 text-2xl leading-snug font-bold whitespace-pre-line">«{nurseNews.body}»</p>
-          </div>
+          <>
+            <h1 className="font-display text-3xl leading-tight font-bold">Enfermería ha visto tu aviso</h1>
+            <div aria-live="assertive" className="rounded-2xl bg-brand-tint p-5">
+              <p className="text-lg">Te ha escrito a las {at(nurseNews.createdAt)}</p>
+              <p className="mt-1 text-2xl leading-snug font-bold whitespace-pre-line">«{nurseNews.body}»</p>
+            </div>
+          </>
         ) : (
           <>
             <span onClick={tapIcon} aria-hidden className="self-start text-rojo-alerta">
               <PhoneCall className="size-10" />
             </span>
-            <h1 className="font-display text-3xl leading-tight font-bold">Enfermería te va a llamar</h1>
+            <h1 className="font-display text-3xl leading-tight font-bold">Enfermería ha recibido tu aviso</h1>
+            <p className="text-xl leading-snug">
+              Lo ha recibido a las <strong>{at(sentAt)}</strong>. Ten el teléfono cerca.
+            </p>
+            <p className="text-xl leading-snug">
+              Si a las <strong>{at(sent + PLAZO_MINUTOS * 60_000)}</strong> no has hablado con enfermería, llama a oncología.
+              Te lo recordaremos aquí.
+            </p>
           </>
         )}
-        {!nurseNews && <p className="text-xl leading-snug">Ten el teléfono cerca.</p>}
         <Footer onHome={onHome} tone="blanco" ask112 />
       </div>
     </section>

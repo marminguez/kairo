@@ -33,6 +33,8 @@ import { useSpeech } from "@/lib/use-speech";
 import type { ExtractResponse } from "@/app/api/extract/route";
 import { cn, relativeTime } from "@/lib/utils";
 
+const HOUR = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
+
 /**
  * App del paciente. Pensada para personas mayores y poco digitales:
  * una tarea por pantalla, una frase de respuesta, letra grande y nada de términos clínicos.
@@ -193,9 +195,14 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
           <h1 className="font-display text-3xl font-bold">Gracias, {firstName}</h1>
           <p className="text-xl leading-snug">
             {lastSent.triage.level === "ambar"
-              ? "El equipo de enfermería lo revisará y te dirá algo en uno o dos días. Te escribirá aquí o te llamará."
-              : "Lo hemos apuntado en tu calendario y se lo hemos enviado al equipo de enfermería."}
+              ? `Enfermería ha recibido tu aviso a las ${HOUR.format(new Date(lastSent.createdAt))} y lo revisará. Si te contesta, lo verás aquí.`
+              : `Lo hemos apuntado en tu calendario y se lo hemos enviado a enfermería a las ${HOUR.format(new Date(lastSent.createdAt))}.`}
           </p>
+          {lastSent.triage.level === "ambar" && (
+            <p className="text-lg leading-snug">
+              Si empeoras, cuéntanoslo aquí. Si te falta el aire, te duele el pecho o sangras, llama al 112.
+            </p>
+          )}
           {heard}
         </section>
         {nurseNews && <NurseNews message={nurseNews} />}

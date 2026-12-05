@@ -216,7 +216,8 @@ const QUICK = [
   "Ven mañana al hospital de día.",
   "Sigue así y avísanos si empeora.",
 ];
-// En rojo, el paciente ve «Enfermería te va a llamar»: la respuesta tiene que ser inmediata.
+// En rojo, el paciente sabe que su aviso ha llegado y a qué hora debe llamar a oncología si nadie habla con él:
+// la respuesta tiene que ser inmediata.
 const QUICK_ROJO = ["Te llamo ahora.", "Ven hoy al hospital de día."];
 
 function Detail({

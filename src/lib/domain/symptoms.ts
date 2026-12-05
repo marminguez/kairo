@@ -116,7 +116,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   disnea: {
     id: "disnea",
     label: "Falta de aire",
-    patientWords: ["ahogo", "me ahogo", "falta de aire", "no puedo respirar"],
+    patientWords: ["ahogo", "me ahogo", "falta de aire", "me falta el aire", "no puedo respirar", "cuesta respirar", "respiro mal", "me quedo sin aire", "sin aliento"],
     redFlag: true,
     grades: { 1: "Falta de aire nueva" },
   },
