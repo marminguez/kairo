@@ -87,6 +87,14 @@ function Consent({ token, name, onAccept }: { token: string; name: string; onAcc
           prospecto oficial. No recibe tu nombre y no decide nada: tu equipo lo revisa siempre.
         </li>
         <li>
+          <strong>Si dictas por voz:</strong> tu navegador convierte la voz en texto (en Chrome, en servidores de
+          Google). Si lo prefieres, escribe.
+        </li>
+        <li>
+          <strong>Tus derechos:</strong> puedes dejar de usar Kairo cuando quieras y pedir ver, corregir o borrar tus
+          datos.
+        </li>
+        <li>
           <strong>No es un servicio de urgencias:</strong> si tienes dolor en el pecho, te falta el aire o sangras, llama
           al 112.
         </li>

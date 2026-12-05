@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { DRUGS } from "../domain/drugs";
-import { SYMPTOM_IDS } from "../domain/symptoms";
 
 // Validación de todo lo que llega a las rutas del producto.
 
@@ -20,28 +19,15 @@ export const NewPatientBody = z.object({
   oncologist: z.string().trim().min(2).max(80),
 });
 
+// Registro del paciente. El servidor solo se fía del texto: los síntomas, los grados y las mediciones
+// los vuelve a extraer él mismo, y después calcula el semáforo. Los campos `engine`, `symptoms` y
+// `measurements` se aceptan por compatibilidad con versiones anteriores de la app, pero se ignoran.
 export const ReportBody = z.object({
   source: z.enum(["voz", "texto"]),
-  engine: z.enum(["ia", "local"]).optional(),
   rawText: z.string().trim().min(1).max(2000),
-  symptoms: z
-    .array(
-      z.object({
-        id: z.enum(SYMPTOM_IDS as [string, ...string[]]),
-        grade: z.number().int().min(0).max(4),
-        evidence: z.string().max(400).optional(),
-      }),
-    )
-    .max(20),
-  measurements: z
-    .object({
-      temperature: z.number().min(30).max(45).optional(),
-      systolic: z.number().int().min(50).max(300).optional(),
-      diastolic: z.number().int().min(30).max(200).optional(),
-      missedDose: z.boolean().optional(),
-      feverReported: z.boolean().optional(),
-    })
-    .default({}),
+  engine: z.unknown().optional(),
+  symptoms: z.unknown().optional(),
+  measurements: z.unknown().optional(),
 });
 
 export const MessageBody = z.object({

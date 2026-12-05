@@ -236,10 +236,12 @@ function Detail({
   async function makeSummary() {
     setSummarizing(true);
     try {
-      const res = await fetch("/api/summary", {
+      // En el producto, el servidor lee los datos del paciente; en la demo, se envían desde el navegador.
+      const producto = store.mode === "producto";
+      const res = await fetch(producto ? "/api/producto/resumen" : "/api/summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patient: s.patient, reports: s.reports }),
+        body: JSON.stringify(producto ? { patientId: s.patient.id } : { patient: s.patient, reports: s.reports }),
       });
       if (res.ok) setSummary((await res.json()) as SummaryResponse);
     } finally {

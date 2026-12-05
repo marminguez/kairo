@@ -47,12 +47,59 @@ export default function AvisoPage() {
         caso qué sistema se ha usado.
       </p>
 
-      <h2 className="mt-8 text-xl font-bold">Datos</h2>
+      <h2 className="mt-8 text-xl font-bold">Quién es responsable de los datos</h2>
       <p className="mt-2">
-        En este prototipo los datos son ficticios. Se guardan en una base de datos de Supabase y, para graduar síntomas
-        y responder dudas, el texto se envía a la API de Anthropic, que no lo usa para entrenar sus modelos. Un uso con
-        pacientes reales requeriría una evaluación de impacto en protección de datos, procesamiento en la Unión Europea y
-        la autorización como producto sanitario.
+        En este prototipo, el equipo de Kairo (contacto: hola@marminguez.com). Cuando un hospital use Kairo con sus
+        pacientes, el responsable será el hospital, con su delegado de protección de datos, y Kairo tratará los datos
+        por encargo suyo y solo para lo que indique.
+      </p>
+
+      <h2 className="mt-8 text-xl font-bold">Para qué y con qué base</h2>
+      <p className="mt-2">
+        Para que tu equipo de enfermería sepa cómo estás entre consultas y pueda responderte. En un uso asistencial, la
+        base es la prestación de asistencia sanitaria (art. 9.2.h del RGPD); en un piloto o estudio, tu consentimiento,
+        que puedes retirar cuando quieras.
+      </p>
+
+      <h2 className="mt-8 text-xl font-bold">Qué datos y quién los ve</h2>
+      <ul className="mt-2 list-disc space-y-2 pl-6">
+        <li>Lo que cuentas, las mediciones que das (temperatura, tensión), los mensajes con tu equipo y la fecha.</li>
+        <li>Solo tu equipo de enfermería y oncología. Cada paciente entra con su propio enlace y solo ve lo suyo.</li>
+        <li>
+          Antes de enviar tu texto a la IA, Kairo quita tu nombre, teléfonos, DNI y correos. Aun así, no escribas datos
+          que no hagan falta.
+        </li>
+      </ul>
+
+      <h2 className="mt-8 text-xl font-bold">Dónde se procesan</h2>
+      <ul className="mt-2 list-disc space-y-2 pl-6">
+        <li>La web y su servidor funcionan en Vercel, en Fráncfort (Unión Europea).</li>
+        <li>La base de datos está en Supabase.</li>
+        <li>
+          La IA es Claude, de Anthropic, que hoy procesa en Estados Unidos y no usa estos datos para entrenar sus modelos.
+        </li>
+        <li>
+          Si dictas por voz, tu navegador convierte la voz en texto. En Chrome, esa conversión se hace en servidores de
+          Google. Si lo prefieres, escribe en lugar de dictar.
+        </li>
+      </ul>
+      <p className="mt-2">
+        En este prototipo los datos son ficticios. Un uso con pacientes reales requeriría una evaluación de impacto en
+        protección de datos, procesamiento de la IA y de la voz en la Unión Europea, el contrato de encargo con el
+        hospital y la autorización como producto sanitario.
+      </p>
+
+      <h2 className="mt-8 text-xl font-bold">Cuánto tiempo</h2>
+      <p className="mt-2">
+        En el prototipo, hasta el final del Hackathon Salud 2026; después se borran. En un uso real, el plazo lo fija el
+        hospital según la normativa de documentación clínica.
+      </p>
+
+      <h2 className="mt-8 text-xl font-bold">Tus derechos</h2>
+      <p className="mt-2">
+        Puedes pedir ver tus datos, corregirlos, borrarlos, llevártelos, limitar su uso u oponerte, y retirar tu
+        consentimiento, escribiendo al responsable. Si crees que no se respetan, puedes reclamar ante la Agencia
+        Española de Protección de Datos (aepd.es).
       </p>
     </main>
   );

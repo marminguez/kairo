@@ -5,6 +5,7 @@ import { z } from "zod";
 import { digest, digestToText, type VisitSummary } from "../domain/visit-summary";
 import type { Patient, Report } from "../domain/types";
 import { AI_MODEL } from "./extract";
+import { redactIdentifiers } from "./redact";
 
 const Output = z.object({
   headline: z.string().describe("Una frase con lo más importante de estas dos semanas"),
@@ -30,7 +31,7 @@ export async function summarizeWithAI(patient: Patient, reports: Report[]): Prom
       model: AI_MODEL,
       max_tokens: 900,
       system: SYSTEM,
-      messages: [{ role: "user", content: digestToText(patient, digest(patient, reports)) }],
+      messages: [{ role: "user", content: redactIdentifiers(digestToText(patient, digest(patient, reports))) }],
       output_config: { format: zodOutputFormat(Output) },
     },
     { timeout: 25_000, maxRetries: 1 },

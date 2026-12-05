@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { DRUGS } from "../domain/drugs";
 import { Output, SYSTEM, toResult, userMessage } from "./extract-prompt";
+import { redactIdentifiers } from "./redact";
 import type { Measurements, SymptomEntry } from "../domain/types";
 
 export const AI_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
@@ -21,7 +22,7 @@ export async function extractWithAI(
       messages: [
         {
           role: "user",
-          content: userMessage(text, drug?.name),
+          content: userMessage(redactIdentifiers(text), drug?.name),
         },
       ],
       output_config: { format: zodOutputFormat(Output) },

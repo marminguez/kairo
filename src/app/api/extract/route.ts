@@ -1,35 +1,27 @@
 import { z } from "zod";
-import { extractWithAI } from "@/lib/ai/extract";
-import { extractLocal } from "@/lib/domain/extract-local";
+import { extractReport, type ExtractResult } from "@/lib/ai/extract-report";
+import { guardAiRoute } from "@/lib/guard";
 
 const Body = z.object({
   text: z.string().trim().min(1).max(2000),
   drugId: z.string().optional(),
 });
 
-export type ExtractResponse = ReturnType<typeof extractLocal> & {
-  engine: "ia" | "local";
-};
+export type ExtractResponse = ExtractResult;
 
 /**
  * Convierte el relato del paciente en síntomas graduados.
- * Usa la IA si hay ANTHROPIC_API_KEY; si no hay clave o la IA falla, usa el extractor local.
- * La demo nunca se queda sin respuesta.
+ * La app del paciente lo usa para saber si tiene que preguntar la temperatura antes de enviar.
+ * En el producto, el registro que cuenta es el que el servidor vuelve a calcular en /api/producto/p/[token]/registros.
+ * La demo nunca se queda sin respuesta: sin IA, usa el extractor local.
  */
 export async function POST(request: Request) {
+  const blocked = guardAiRoute(request, "extract");
+  if (blocked) return blocked;
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Falta el texto del paciente" }, { status: 400 });
   }
   const { text, drugId } = parsed.data;
-
-  if (process.env.ANTHROPIC_API_KEY) {
-    try {
-      const result = await extractWithAI(text, drugId);
-      return Response.json({ ...result, engine: "ia" } satisfies ExtractResponse);
-    } catch (e) {
-      console.error("[extract] La IA ha fallado, se usa el extractor local:", e);
-    }
-  }
-  return Response.json({ ...extractLocal(text), engine: "local" } satisfies ExtractResponse);
+  return Response.json((await extractReport(text, drugId)) satisfies ExtractResponse);
 }

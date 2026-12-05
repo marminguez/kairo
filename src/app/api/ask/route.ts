@@ -2,6 +2,7 @@ import { z } from "zod";
 import { askWithAI, type AskResult } from "@/lib/ai/ask";
 import { getProspecto } from "@/lib/ai/prospecto";
 import { DRUGS } from "@/lib/domain/drugs";
+import { guardAiRoute } from "@/lib/guard";
 
 const Body = z
   .object({
@@ -19,6 +20,8 @@ export type AskResponse = AskResult;
 
 /** Responde dudas del paciente usando solo el prospecto oficial del medicamento por el que pregunta, con citas. */
 export async function POST(request: Request) {
+  const blocked = guardAiRoute(request, "ask", 20);
+  if (blocked) return blocked;
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Falta la pregunta o el medicamento" }, { status: 400 });
   const { question, drugId, medicine, patientDrugIds } = parsed.data;
@@ -41,7 +44,7 @@ export async function POST(request: Request) {
   try {
     return Response.json((await askWithAI(question, target, patientDrugIds)) satisfies AskResponse);
   } catch (e) {
-    console.error("[ask] Error:", e);
+    console.error("[ask] Error:", e instanceof Error ? e.message : e);
     return Response.json((await fallback()) satisfies AskResponse);
   }
 }

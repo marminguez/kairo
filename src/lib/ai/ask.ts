@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DRUGS } from "../domain/drugs";
 import { AI_MODEL } from "./extract";
 import { getProspecto } from "./prospecto";
+import { redactIdentifiers } from "./redact";
 
 export interface Citation {
   text: string;
@@ -55,8 +56,8 @@ export async function askWithAI(
   content.push({
     type: "text",
     text: doc
-      ? `Pregunta sobre: ${doc.name}.${regimen ? `\nTratamiento oncológico del paciente: ${regimen}.` : ""}\nPregunta del paciente: ${question}`
-      : `No se ha podido cargar el prospecto. Explica al paciente que ahora mismo no puedes consultar la información oficial y que se lo pregunte a su equipo. Pregunta: ${question}`,
+      ? `Pregunta sobre: ${doc.name}.${regimen ? `\nTratamiento oncológico del paciente: ${regimen}.` : ""}\nPregunta del paciente: ${redactIdentifiers(question)}`
+      : `No se ha podido cargar el prospecto. Explica al paciente que ahora mismo no puedes consultar la información oficial y que se lo pregunte a su equipo. Pregunta: ${redactIdentifiers(question)}`,
   });
 
   const message = await client.messages.create(
