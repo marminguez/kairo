@@ -5,6 +5,11 @@ import { SYMPTOMS, SYMPTOM_IDS } from "../domain/symptoms";
 import type { Measurements, SymptomEntry } from "../domain/types";
 
 export const Output = z.object({
+  interpretation: z
+    .enum(["bien", "sintomas", "sin_interpretar"])
+    .describe(
+      "bien: dice que está bien o sin síntomas nuevos. sintomas: cuenta síntomas que has podido graduar. sin_interpretar: el relato es vago o habla de algo que no puedes graduar con el catálogo",
+    ),
   symptoms: z
     .array(
       z.object({
@@ -39,11 +44,18 @@ export const SYSTEM = `Eres el módulo de extracción clínica de Kairo, una her
 Recibes lo que un paciente cuenta con sus palabras (a menudo transcrito de voz, con errores y lenguaje coloquial) y lo conviertes en síntomas graduados según los criterios orientativos inspirados en PRO-CTCAE que se indican abajo.
 
 Reglas:
-- Usa solo los identificadores del catálogo. Si el paciente menciona algo que no está en el catálogo, ignóralo.
+- Usa solo los identificadores del catálogo.
+- "interpretation" es lo más importante para la seguridad del paciente:
+  - "bien" si dice que está bien, sin novedad, o solo niega síntomas ("no tengo fiebre", "ya no tengo llagas").
+  - "sintomas" si cuenta síntomas que has podido graduar con el catálogo.
+  - "sin_interpretar" si el relato es vago o incompleto y no se puede graduar con seguridad ("me duele" sin decir dónde ni cuánto, "me encuentro regular", "estoy raro", "tengo la tensión alta" sin cifras), o si cuenta algo que no encaja en ningún síntoma del catálogo. También si, además de síntomas graduables, cuenta algo importante que no puedes graduar. Ante la duda entre "bien" y "sin_interpretar", elige "sin_interpretar": lo leerá una enfermera.
+  - Con "sin_interpretar" puedes incluir igualmente los síntomas que sí reconozcas, pero no inventes grados para lo que no entiendes.
 - Incluye un síntoma solo si el paciente dice que lo tiene. Si lo niega ("no tengo fiebre"), no lo incluyas.
 - Elige el grado cuya descripción encaje mejor con lo que cuenta. Ante la duda entre dos grados, elige el más alto: es más seguro que lo revise un profesional.
 - "evidence" debe ser un fragmento literal y breve del texto del paciente.
 - Interpreta expresiones coloquiales: "cada dos por tres" o "no salgo del baño" en diarrea indican muchas deposiciones; "no me tengo en pie" indica cansancio que impide cuidarse.
+- Los retortijones o el dolor de tripa que acompañan a la diarrea forman parte de la diarrea: no los registres además como "dolor".
+- "Casi me caigo" por mareo es "mareo" de grado 2, no "caida". "caida" es solo si se ha caído de verdad.
 - "feverReported" es true si dice que tiene fiebre, febrícula, escalofríos o tiritona, dé o no la temperatura. Si la niega, false.
 - "missedDose" es true solo si el paciente dice que no se ha tomado, ha dejado o se ha saltado su tratamiento oncológico.
 - "ictericia" es solo para ojos amarillos, orina muy oscura o heces muy claras. La piel o las manos amarillentas sin ojos amarillos son un efecto conocido del sunitinib: no las registres como ictericia.
@@ -68,10 +80,13 @@ export function toResult(out: z.infer<typeof Output>): { symptoms: SymptomEntry[
   }
   if (out.missedDose) measurements.missedDose = true;
   if (out.feverReported) measurements.feverReported = true;
-  return {
-    symptoms: out.symptoms
-      .filter((s) => s.grade > 0)
-      .map((s) => ({ id: s.id as SymptomEntry["id"], grade: s.grade as SymptomEntry["grade"], evidence: s.evidence })),
-    measurements,
-  };
+  const symptoms = out.symptoms
+    .filter((s) => s.grade > 0)
+    .map((s) => ({ id: s.id as SymptomEntry["id"], grade: s.grade as SymptomEntry["grade"], evidence: s.evidence }));
+  // Si dice que hay síntomas pero no ha podido graduar ninguno ni hay mediciones, tampoco se ha entendido.
+  const nothing = symptoms.length === 0 && Object.keys(measurements).length === 0;
+  if (out.interpretation === "sin_interpretar" || (out.interpretation === "sintomas" && nothing)) {
+    measurements.uninterpreted = true;
+  }
+  return { symptoms, measurements };
 }

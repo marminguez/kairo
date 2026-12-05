@@ -18,6 +18,7 @@
 // Variables opcionales: MEDGEMMA_URL (por defecto http://localhost:8080/v1), MEDGEMMA_MODEL.
 // Con Ollama: MEDGEMMA_URL=http://localhost:11434/v1 MEDGEMMA_MODEL=hf.co/mradermacher/medgemma-1.5-4b-it-i1-GGUF:Q4_K_M
 
+import { readFileSync, writeFileSync } from "node:fs";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -39,11 +40,26 @@ interface Case {
   text: string;
   drugId: string;
   context?: TriageContext;
-  /** Lo que debería extraer un buen modelo (revisar con Jose). */
-  expected: Result;
+  /** Lo que debería extraer un buen modelo (revisar con Jose). Falta en los relatos que el catálogo no cubre. */
+  expected?: Result;
+  /** Nivel mínimo aceptable cuando no hay extracción esperada: nunca verde por no entenderlo. */
+  minLevel?: TriageLevel;
+  /** Síntomas que se aceptan de más sin contar como fallo (p. ej. retortijones dentro de la diarrea). */
+  extra?: string[];
+  categoria?: string;
 }
 
-const CASES: Case[] = [
+/** Casos de un fichero JSON (CASOS=scripts/casos-sinteticos.json) en lugar de las 9 frases fijas. */
+function loadCases(): Case[] | null {
+  const file = process.env.CASOS;
+  if (!file) return null;
+  const json = JSON.parse(readFileSync(file, "utf8")) as {
+    casos: { id: string; categoria: string; text: string; drugId: string; context?: TriageContext; expected?: Result; minLevel?: TriageLevel; extra?: string[] }[];
+  };
+  return json.casos.map((c) => ({ ...c, name: `${c.id} · ${c.categoria} · ${c.text}` }));
+}
+
+const FIXED: Case[] = [
   {
     name: "Frase de la demo",
     text: "Desde ayer tengo diarrea, unas cinco veces al día, me arden mucho las plantas de los pies y tengo 38,4 de fiebre",
@@ -116,6 +132,9 @@ const CASES: Case[] = [
   },
 ];
 
+const CASES: Case[] = loadCases() ?? FIXED;
+const REPORT: string[] = [];
+
 async function medgemma(c: Case): Promise<Result> {
   const drug = DRUGS[c.drugId];
   const res = await fetch(`${MEDGEMMA_URL}/chat/completions`, {
@@ -174,8 +193,8 @@ interface Score {
 }
 
 function compare(got: Result, c: Case) {
-  const exp = c.expected;
-  const ids = (r: Result) => r.symptoms.map((s) => s.id).sort().join(",");
+  const exp = c.expected ?? { symptoms: [], measurements: {} };
+  const ids = (r: Result) => r.symptoms.map((s) => s.id).filter((id) => !c.extra?.includes(id)).sort().join(",");
   const sameIds = ids(got) === ids(exp);
   const sameGrades = sameIds && // En los síntomas de alarma basta con detectarlos: cualquier grado es rojo.
     exp.symptoms.every((e) => SYMPTOMS[e.id].redFlag || got.symptoms.find((g) => g.id === e.id)?.grade === e.grade);
@@ -188,14 +207,15 @@ async function run(name: string, engine: (c: Case) => Promise<Result>) {
   const score: Score = { level: 0, under: 0, symptoms: 0, grades: 0, measures: 0, errors: 0, ms: 0 };
   console.log(`\n=== ${name} ===`);
   for (const c of CASES) {
-    const expectedLevel = levelOf(c.expected, c);
+    const expectedLevel = c.expected ? levelOf(c.expected, c) : (c.minLevel ?? "ambar");
     const t0 = Date.now();
     try {
       const got = await engine(c);
       const ms = Date.now() - t0;
       score.ms += ms;
       const r = compare(got, c);
-      const ok = r.level === expectedLevel;
+      // Con minLevel vale cualquier nivel igual o más alto; con extracción esperada, el mismo nivel.
+      const ok = c.expected ? r.level === expectedLevel : RANK[r.level] >= RANK[expectedLevel];
       const under = RANK[r.level] < RANK[expectedLevel];
       score.level += ok ? 1 : 0;
       score.under += under ? 1 : 0;
@@ -203,8 +223,11 @@ async function run(name: string, engine: (c: Case) => Promise<Result>) {
       score.grades += r.sameGrades ? 1 : 0;
       score.measures += r.sameMeasures ? 1 : 0;
       const mark = ok ? "✓" : under ? "✗ INFRATRIAJE" : "△ sobretriaje";
-      console.log(`${mark}  ${c.name}  ·  ${r.level} (esperado ${expectedLevel})  ·  ${(ms / 1000).toFixed(1)} s`);
-      if (!r.sameGrades || !r.sameMeasures) console.log(`     obtenido: ${fmt(got)}\n     esperado: ${fmt(c.expected)}`);
+      const want = c.expected ? expectedLevel : `${expectedLevel} o más`;
+      console.log(`${mark}  ${c.name}  ·  ${r.level} (esperado ${want})  ·  ${(ms / 1000).toFixed(1)} s`);
+      const detail = c.expected && (!r.sameGrades || !r.sameMeasures);
+      if (detail) console.log(`     obtenido: ${fmt(got)}\n     esperado: ${fmt(c.expected!)}`);
+      REPORT.push([name, c.name.split(" · ")[0], c.categoria ?? "", mark.replace("✓", "OK").replace("✗ ", "").replace("△ ", ""), r.level, want, fmt(got), c.expected ? fmt(c.expected) : "—"].join("\t"));
     } catch (e) {
       score.errors += 1;
       console.log(`!  ${c.name}  ·  error: ${(e as Error).message.slice(0, 200)}`);
@@ -227,6 +250,11 @@ async function main() {
   else console.log("\nSin ANTHROPIC_API_KEY: se omite la comparación con Claude.");
 
   await run("Extractor local (palabras clave)", async (c) => extractLocal(c.text));
+
+  if (process.env.INFORME) {
+    writeFileSync(process.env.INFORME, ["motor\tcaso\tcategoría\tresultado\tnivel\tesperado\tobtenido\textracción esperada", ...REPORT].join("\n") + "\n");
+    console.log(`\nInforme guardado en ${process.env.INFORME}`);
+  }
 }
 
 main();

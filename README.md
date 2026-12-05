@@ -48,6 +48,8 @@ llama-server -hf unsloth/medgemma-1.5-4b-it-GGUF:UD-Q4_K_XL --jinja --port 8080 
 npm run test:medgemma
 ```
 
+Con `CASOS=scripts/casos-sinteticos.json` pasa además 35 casos sintéticos (coloquial, negaciones, datos incompletos, errores de dictado, inmunoterapia y síntomas nuevos). Criterios, resultados antes y después de los arreglos, y límites: [docs/banco-de-pruebas.md](docs/banco-de-pruebas.md).
+
 ### Con Supabase (sincronizar entre dispositivos)
 
 1. Crea un proyecto en [Supabase](https://supabase.com).

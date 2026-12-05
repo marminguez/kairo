@@ -22,7 +22,11 @@ export type SymptomId =
   | "dolor"
   | "confusion"
   | "vision"
-  | "ictericia";
+  | "ictericia"
+  | "mareo"
+  | "caida"
+  | "estrenimiento"
+  | "piel";
 
 export interface SymptomEntry {
   id: SymptomId;
@@ -42,6 +46,11 @@ export interface Measurements {
   missedDose?: boolean;
   /** Dice tener fiebre o escalofríos pero no da la temperatura. */
   feverReported?: boolean;
+  /**
+   * Kairo no ha podido interpretar del todo el relato: es vago ("me duele", "regular") o habla de algo
+   * que no sabe graduar. Nunca se queda en verde: va a enfermería para que lea el texto original.
+   */
+  uninterpreted?: boolean;
 }
 
 export interface Patient {

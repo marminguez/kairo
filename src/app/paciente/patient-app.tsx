@@ -48,8 +48,9 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   const [text, setText] = useState("");
   const [voiceBase, setVoiceBase] = useState("");
   const [usedVoice, setUsedVoice] = useState(false);
-  // Si dice que tiene fiebre sin dar la temperatura, Kairo le pregunta antes de enviar.
-  const [feverAsk, setFeverAsk] = useState<{ raw: string; source: Report["source"] } | null>(null);
+  // Antes de enviar, Kairo pregunta una vez: la temperatura si dice que tiene fiebre sin darla,
+  // o más detalle si no ha podido interpretar el relato (nunca se queda en verde por no entenderlo).
+  const [followUp, setFollowUp] = useState<{ raw: string; source: Report["source"]; kind: "fiebre" | "aclarar" } | null>(null);
   const [sending, setSending] = useState(false);
   const [lastSent, setLastSent] = useState<Report | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
   const since = s.latest?.createdAt ?? "";
   const nurseNews = messages.filter((m) => m.sender === "enfermeria" && m.createdAt > since).at(-1);
 
-  async function send(raw: string, source: Report["source"], askFever = false) {
+  async function send(raw: string, source: Report["source"], ask: { fever?: boolean; clarify?: boolean } = {}) {
     if (!store || !raw.trim()) return;
     setSending(true);
     setSendError(null);
@@ -80,12 +81,17 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
       });
       if (!res.ok) throw new Error();
       const { symptoms, measurements, engine } = (await res.json()) as ExtractResponse;
-      if (askFever && measurements.feverReported && measurements.temperature === undefined) {
-        setFeverAsk({ raw, source });
+      if (ask.fever && measurements.feverReported && measurements.temperature === undefined) {
+        setFollowUp({ raw, source, kind: "fiebre" });
         setText("");
         return;
       }
-      setFeverAsk(null);
+      if (ask.clarify && measurements.uninterpreted) {
+        setFollowUp({ raw, source, kind: "aclarar" });
+        setText("");
+        return;
+      }
+      setFollowUp(null);
       const result = triage(symptoms, measurements, s.reports, undefined, new Date(), {
         immunotherapy: hasImmunotherapy(patient!),
       });
@@ -126,17 +132,20 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
     const raw = draft.trim();
     if (!raw) return;
     if (speech.listening) speech.stop();
-    if (feverAsk) {
+    if (followUp?.kind === "fiebre") {
       // Respuesta a la pregunta del termómetro: se une a lo que ya contó y se envía sin volver a preguntar.
-      void send(`${feverAsk.raw}. Temperatura: ${raw}`, feverAsk.source);
+      void send(`${followUp.raw}. Temperatura: ${raw}`, followUp.source);
+    } else if (followUp?.kind === "aclarar") {
+      // Lo cuenta con más detalle: se une a lo anterior. Si sigue sin entenderse, va en ámbar a enfermería.
+      void send(`${followUp.raw}. ${raw}`, followUp.source, { fever: true });
     } else {
-      void send(raw, usedVoice ? "voz" : "texto", true);
+      void send(raw, usedVoice ? "voz" : "texto", { fever: true, clarify: true });
     }
     setUsedVoice(false);
   }
 
   function backHome() {
-    setFeverAsk(null);
+    setFollowUp(null);
     if (speech.listening) speech.stop();
     setText("");
     setUsedVoice(false);
@@ -253,21 +262,30 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
               <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-rojo" /> Te escuchamos…
             </li>
           )}
-          {feverAsk && (
+          {followUp && (
             <>
               <li className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-brand px-4 py-3 leading-snug text-white shadow-sm">
-                {feverAsk.raw}
+                {followUp.raw}
               </li>
               <li className="max-w-[85%] rounded-2xl rounded-bl-md bg-surface px-4 py-3 leading-snug shadow-sm">
-                ¿Te has puesto el termómetro? Escribe o di cuánto marca, por ejemplo <strong>38,2</strong>.
+                {followUp.kind === "fiebre" ? (
+                  <>
+                    ¿Te has puesto el termómetro? Escribe o di cuánto marca, por ejemplo <strong>38,2</strong>.
+                  </>
+                ) : (
+                  <>
+                    No lo he entendido del todo. ¿Me lo cuentas con un poco más de detalle? Por ejemplo, <strong>qué notas</strong>,{" "}
+                    <strong>desde cuándo</strong> y <strong>cuánto te molesta</strong>.
+                  </>
+                )}
               </li>
               <li>
                 <button
-                  onClick={() => void send(feverAsk.raw, feverAsk.source)}
+                  onClick={() => void send(followUp.raw, followUp.source)}
                   disabled={sending}
                   className="min-h-12 rounded-full border-2 border-brand bg-surface px-4 font-bold text-brand"
                 >
-                  No tengo termómetro
+                  {followUp.kind === "fiebre" ? "No tengo termómetro" : "Enviar así a enfermería"}
                 </button>
               </li>
             </>
@@ -287,7 +305,7 @@ export function PatientApp({ patientId: fixedId }: { patientId?: string } = {}) 
             value={draft}
             readOnly={speech.listening}
             onChange={(e) => setText(e.target.value)}
-            placeholder={feverAsk ? "Por ejemplo: 38,2" : "Escribe aquí…"}
+            placeholder={followUp?.kind === "fiebre" ? "Por ejemplo: 38,2" : followUp ? "Cuéntalo con otras palabras…" : "Escribe aquí…"}
             className="field-sizing-content max-h-40 min-h-14 flex-1 resize-none rounded-3xl border-2 border-line bg-surface px-4 py-3 text-lg leading-snug focus:border-brand focus:outline-none focus-visible:outline-none"
           />
           {draft.trim() && !speech.listening ? (

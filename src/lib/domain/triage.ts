@@ -137,6 +137,14 @@ export function triage(
   if (missedDose) {
     reasons.push({ level: "ambar", rule: "adherencia", text: "Ha dejado o se ha saltado tomas del tratamiento" });
   }
+  if (measurements.uninterpreted) {
+    // Nunca verde por no entenderlo: lo que Kairo no sabe graduar lo lee una persona.
+    reasons.push({
+      level: "ambar",
+      rule: "relato.sin_interpretar",
+      text: "Kairo no ha podido interpretar del todo el relato: leer el texto original",
+    });
+  }
 
   // Persistencia: la idea original de OncoRen. Un síntoma leve que no se va también importa.
   for (const s of present) {
@@ -152,9 +160,11 @@ export function triage(
     reasons.push({ level: "ambar", rule: `persistencia.${s.id}`, text: `${label(s.id)} ${streak} días seguidos` });
   }
 
-  // UKONS: dos o más motivos en ámbar se escalan a rojo. La persistencia de síntomas leves no cuenta:
-  // es una regla propia de Kairo para no perder lo que no se va, no un ámbar de UKONS.
-  const ambers = reasons.filter((r) => r.level === "ambar" && !r.rule.startsWith("persistencia."));
+  // UKONS: dos o más motivos en ámbar se escalan a rojo. La persistencia de síntomas leves y el relato
+  // sin interpretar no cuentan: son reglas propias de Kairo para que nada se pierda, no ámbares de UKONS.
+  const ambers = reasons.filter(
+    (r) => r.level === "ambar" && !r.rule.startsWith("persistencia.") && !r.rule.startsWith("relato."),
+  );
   if (config.amberEscalation > 0 && ambers.length >= config.amberEscalation && !reasons.some((r) => r.level === "rojo")) {
     reasons.unshift({
       level: "rojo",
@@ -355,5 +365,14 @@ export const RULES: RuleDoc[] = [
     title: "Sin registrar",
     detail: "Un paciente estable que lleva varios días sin contar cómo está aparece en gris en el panel.",
     sources: [],
+  },
+  {
+    code: "relato.sin_interpretar",
+    level: "ambar",
+    title: "Relato que Kairo no ha podido interpretar",
+    detail:
+      "Si lo que cuenta el paciente es vago («me duele», «me encuentro regular», «tengo la tensión alta» sin cifras) o habla de algo que Kairo no sabe graduar, primero le pide que lo cuente con más detalle. Si sigue sin entenderlo, lo envía a enfermería para que lea el texto original. Nunca se marca en verde por no entenderlo. No cuenta para el escalado de dos ámbar.",
+    sources: [SOURCES.ukons],
+    isNew: true,
   },
 ];

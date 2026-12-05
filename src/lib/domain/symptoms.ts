@@ -18,7 +18,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   diarrea: {
     id: "diarrea",
     label: "Diarrea",
-    patientWords: ["diarrea", "suelto", "cagalera", "voy al baño", "salgo del baño", "deposiciones"],
+    patientWords: ["diarrea", "suelto", "cagalera", "voy al baño", "salgo del baño", "deposiciones", "váter", "vater", "water"],
     grades: {
       1: "Menos de 4 deposiciones al día más de lo habitual",
       2: "De 4 a 6 deposiciones al día más de lo habitual",
@@ -50,7 +50,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   fatiga: {
     id: "fatiga",
     label: "Cansancio",
-    patientWords: ["cansado", "cansada", "agotado", "agotada", "sin fuerzas", "fatiga", "no me tengo en pie"],
+    patientWords: ["cansado", "cansada", "cansancio", "agotado", "agotada", "sin fuerzas", "fatiga", "no me tengo en pie", "hecho polvo", "hecha polvo", "reventado", "reventada"],
     grades: {
       1: "Se alivia descansando",
       2: "No se alivia descansando y limita algunas tareas",
@@ -109,7 +109,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   sangrado: {
     id: "sangrado",
     label: "Sangrado",
-    patientWords: ["sangre", "sangrado", "sangro", "hemorragia"],
+    patientWords: ["sangre", "sangrado", "sangro", "sangrar", "sangra", "hemorragia"],
     redFlag: true,
     grades: { 1: "Cualquier sangrado nuevo" },
   },
@@ -123,7 +123,7 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
   dolor_toracico: {
     id: "dolor_toracico",
     label: "Dolor en el pecho",
-    patientWords: ["pecho", "opresión", "dolor torácico"],
+    patientWords: ["dolor en el pecho", "duele el pecho", "dolor de pecho", "pecho me duele", "opresión", "presión en el pecho", "dolor torácico", "aprieta el pecho"],
     redFlag: true,
     grades: { 1: "Dolor u opresión en el pecho" },
   },
@@ -159,6 +159,48 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
     redFlag: true,
     grades: {
       1: "Ojos amarillos, orina oscura o heces muy claras. La piel amarillenta sin ojos amarillos es un efecto conocido del sunitinib y NO cuenta aquí",
+    },
+  },
+  // Añadidos el 5 de diciembre de 2026: relatos frecuentes que antes no se podían graduar y acababan en verde.
+  // Grados según CTCAE v5 y la herramienta de triaje UKONS v3. Pendiente de validación clínica.
+  mareo: {
+    id: "mareo",
+    label: "Mareo o vértigo",
+    patientWords: ["mareo", "mareado", "mareada", "vértigo", "vertigo", "da vueltas", "dar vueltas", "todo me gira", "me gira todo", "inestable"],
+    grades: {
+      1: "Mareo leve, sin caídas, puede hacer su vida",
+      2: "Mareo que le hace agarrarse o casi caerse, o le impide hacer tareas de casa o salir",
+      3: "Mareo intenso que le impide levantarse o cuidarse",
+    },
+  },
+  caida: {
+    id: "caida",
+    label: "Caída",
+    patientWords: ["me he caído", "me he caido", "me caí", "me cai", "caída", "caida", "me he ido al suelo"],
+    grades: {
+      2: "Se ha caído sin golpe en la cabeza",
+      3: "Se ha caído y se ha dado en la cabeza, sangra o no se puede levantar",
+    },
+  },
+  estrenimiento: {
+    id: "estrenimiento",
+    label: "Estreñimiento",
+    patientWords: ["estreñido", "estreñida", "estreñimiento", "sin hacer de vientre", "no hago de vientre", "no he hecho de vientre", "no voy de vientre", "sin ir de vientre"],
+    grades: {
+      1: "Un día más de lo habitual sin hacer de vientre",
+      2: "Dos días más de lo habitual sin hacer de vientre",
+      3: "Tres días más de lo habitual, o tripa hinchada y dolorosa",
+      4: "Cuatro días o más, con vómitos o sin expulsar gases",
+    },
+  },
+  piel: {
+    id: "piel",
+    label: "Erupción o picor en la piel",
+    patientWords: ["sarpullido", "erupción", "erupcion", "ronchas", "granitos", "me pica la piel", "picor", "picores", "eccema", "rojeces", "manchas rojas"],
+    grades: {
+      1: "Erupción en una zona pequeña, sin dolor",
+      2: "Erupción en varias zonas del cuerpo, o que molesta en el día a día",
+      3: "Erupción en gran parte del cuerpo, con ampollas, heridas o que impide cuidarse",
     },
   },
 };
