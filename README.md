@@ -50,6 +50,8 @@ npm run test:medgemma
 
 Con `CASOS=scripts/casos-sinteticos.json` pasa además 35 casos sintéticos (coloquial, negaciones, datos incompletos, errores de dictado, inmunoterapia y síntomas nuevos). Criterios, resultados antes y después de los arreglos, y límites: [docs/banco-de-pruebas.md](docs/banco-de-pruebas.md).
 
+Investigación documental sobre cáncer renal y cáncer de mama con tratamiento oral (fuentes oficiales: OMS, Comisión Europea, EMA, AEMPS, FDA, NCI), de Daniela: [docs/investigacion-renal-mama.pdf](docs/investigacion-renal-mama.pdf). Resumen en el capítulo 7 del [libro de Kairo](public/libro-de-kairo.pdf).
+
 ### Con Supabase (sincronizar entre dispositivos)
 
 1. Crea un proyecto en [Supabase](https://supabase.com).
