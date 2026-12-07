@@ -127,7 +127,8 @@ function adjustGrade(id: SymptomId, t: string, grade: Grade): Grade {
     case "nauseas":
       return /(como|comiendo|comer|he comido) (mucho |bastante )?menos/.test(t) ? at(2) : grade;
     case "fatiga":
-      if (/ni duchar|no puedo duchar|(me paso|todo) el dia en (el sofa|la cama)|no me puedo levantar/.test(t)) return at(3);
+      // Grado 3 (CTCAE v5): limita el autocuidado, como asearse o vestirse.
+      if (/ni duchar|no puedo duchar|(me paso|todo) el dia en (el sofa|la cama)|no me puedo levantar|mitad de vestirme|no puedo vestirme|vestirme sol[oa]|ayudar(me)? a (vestirme|ducharme|asearme)|no puedo (asearme|lavarme)/.test(t)) return at(3);
       if (/no puedo (ir a )?trabajar|ni descansando|no se me pasa/.test(t)) return at(2);
       return grade;
     case "mucositis":

@@ -19,6 +19,14 @@ describe("extractLocal", () => {
     expect(extractLocal("La tensión me marca 165/100").measurements).toMatchObject({ systolic: 165, diastolic: 100 });
   });
 
+  it("cansancio que impide vestirse: grado 3 (limita el autocuidado)", () => {
+    const r = extractLocal("Ayer estaba cansado, pero pude salir a comprar. Hoy he tenido que sentarme a mitad de vestirme.");
+    expect(r.symptoms).toContainEqual(expect.objectContaining({ id: "fatiga", grade: 3 }));
+    expect(extractLocal("Estoy tan cansada que no puedo vestirme sola").symptoms).toContainEqual(
+      expect.objectContaining({ id: "fatiga", grade: 3 }),
+    );
+  });
+
   it("sin síntomas devuelve listas vacías", () => {
     expect(extractLocal("Hoy me encuentro bien").symptoms).toEqual([]);
   });
