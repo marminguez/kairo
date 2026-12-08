@@ -132,4 +132,4 @@ Next.js, TypeScript, Tailwind CSS, Supabase (Postgres + Realtime), API de Claude
 
 Mar Mínguez (diseño y datos), Jose Manuel Palomino (enfermería) y Daniela Galeano.
 
-El libro del proyecto, con toda la documentación, está en [`public/libro-de-kairo.pdf`](public/libro-de-kairo.pdf) y se descarga desde el pie de la web.
+El libro del proyecto, con toda la documentación, está en [`public/libro-de-kairo.pdf`](public/libro-de-kairo.pdf) y se lee en la web en [/libro](https://kairo-zeta-umber.vercel.app/libro) (página `public/libro.html`), con enlace en el pie.

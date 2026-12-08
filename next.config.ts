@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
       { source: "/api/producto/:path*", headers: [...product, { key: "Cache-Control", value: "no-store" }] },
     ];
   },
+  // El Libro de Kairo se lee como página de la web; el PDF se descarga desde dentro del libro.
+  async rewrites() {
+    return [{ source: "/libro", destination: "/libro.html" }];
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {
