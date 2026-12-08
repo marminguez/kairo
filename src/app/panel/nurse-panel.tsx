@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ClipboardList, RotateCcw, Send } from "lucide-react";
+import { Check, ClipboardList, Copy, RotateCcw, Send } from "lucide-react";
 import type { SummaryResponse } from "@/app/api/summary/route";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand";
@@ -234,13 +234,43 @@ function Detail({
   const [reply, setReply] = useState("");
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [summarizing, setSummarizing] = useState(false);
+  const [sentAt, setSentAt] = useState<string | undefined>(s.patient.summarySentAt);
+  const [sending, setSending] = useState(false);
+  const [copied, setCopied] = useState(false);
   const latest = s.latest;
+  const producto = store.mode === "producto";
+
+  // Demo: el envío es simulado. Producto: se guarda la hora del envío.
+  async function sendSummary() {
+    if (!producto) return setSentAt(new Date().toISOString());
+    setSending(true);
+    try {
+      const res = await fetch("/api/producto/resumen/enviado", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patientId: s.patient.id }),
+      });
+      if (res.ok) setSentAt(((await res.json()) as { summarySentAt: string }).summarySentAt);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function copySummary() {
+    if (!summary) return;
+    try {
+      await navigator.clipboard.writeText(summaryText(s, summary));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Sin permiso para el portapapeles: no se marca como copiado.
+    }
+  }
 
   async function makeSummary() {
     setSummarizing(true);
     try {
       // En el producto, el servidor lee los datos del paciente; en la demo, se envían desde el navegador.
-      const producto = store.mode === "producto";
       const res = await fetch(producto ? "/api/producto/resumen" : "/api/summary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -359,6 +389,28 @@ function Detail({
             <p className="mt-1 text-xs text-muted">
               {summary.engine === "ia" ? "Redactado por IA a partir de los registros del paciente." : "Generado automáticamente a partir de los registros."}
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                onClick={sendSummary}
+                disabled={sending}
+                className="flex items-center gap-2 rounded-full bg-brand px-4 py-2 font-bold text-white hover:opacity-90 disabled:opacity-60"
+              >
+                {sentAt ? <Check className="size-4" aria-hidden /> : <Send className="size-4" aria-hidden />}
+                {sending ? "Enviando…" : sentAt ? `Enviado a ${s.patient.oncologist} · ${clock(sentAt)}` : `Enviar a ${s.patient.oncologist}`}
+              </button>
+              <button
+                onClick={copySummary}
+                className="flex items-center gap-2 rounded-full border-2 border-line px-4 py-2 font-bold hover:border-brand"
+              >
+                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {copied ? "Copiado" : "Copiar para la historia clínica"}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-muted" aria-live="polite">
+              {producto
+                ? `Queda registrada la hora del envío. En un hospital, el resumen llega a la bandeja de ${s.patient.oncologist} en la historia clínica.`
+                : `En la demo no se envía. En un hospital, el resumen llega a la bandeja de ${s.patient.oncologist} en la historia clínica.`}
+            </p>
           </div>
         ) : (
           <button
@@ -369,6 +421,11 @@ function Detail({
             <ClipboardList className="size-4" aria-hidden />
             {summarizing ? "Preparando resumen…" : `Resumen de 14 días para ${s.patient.oncologist}`}
           </button>
+        )}
+        {!summary && sentAt && (
+          <p className="mt-2 text-sm text-muted">
+            Último resumen enviado a {s.patient.oncologist} {relativeTime(sentAt)}.
+          </p>
         )}
       </section>
 
@@ -425,4 +482,28 @@ function Detail({
       </section>
     </aside>
   );
+}
+
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+
+/** Texto limpio del resumen para pegarlo en la historia clínica. */
+function summaryText(s: PatientSummary, summary: SummaryResponse) {
+  const p = s.patient;
+  const lines = [
+    `Resumen Kairo · últimos 14 días · para ${p.oncologist}`,
+    `${p.name}, ${p.age} años. ${p.diagnosis}. ${regimenWithDose(p)}.`,
+    "",
+    summary.headline,
+    "",
+    "Evolución:",
+    ...summary.evolution.map((e) => `- ${e}`),
+  ];
+  if (summary.toDiscuss.length) lines.push("", "Para tratar en consulta:", ...summary.toDiscuss.map((e) => `- ${e}`));
+  lines.push(
+    "",
+    summary.adherence,
+    "",
+    `${summary.engine === "ia" ? "Redactado por IA" : "Generado automáticamente"} a partir de los registros del paciente en Kairo, ${new Date().toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" })}.`,
+  );
+  return lines.join("\n");
 }

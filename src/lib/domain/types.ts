@@ -70,6 +70,8 @@ export interface Patient {
   oncologist: string;
   /** Producto: cuándo aceptó el paciente el aviso de uso de datos e IA. */
   consentAt?: string;
+  /** Producto: cuándo envió enfermería el último resumen de 14 días al oncólogo. */
+  summarySentAt?: string;
 }
 
 export interface Report {

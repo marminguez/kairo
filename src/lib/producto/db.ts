@@ -24,6 +24,7 @@ export interface ProductDb {
   createPatient(p: NewPatient, tokenHash: string): Promise<Patient>;
   setTokenHash(patientId: string, tokenHash: string): Promise<void>;
   setConsent(patientId: string, at: string): Promise<void>;
+  setSummarySent(patientId: string, at: string): Promise<void>;
   addReport(r: NewProductReport): Promise<Report>;
   addMessage(m: NewProductMessage): Promise<Message>;
 }
@@ -57,6 +58,7 @@ export function productDb(): ProductDb {
 type PatientRow = {
   id: string; name: string; age: number; sex: "F" | "M"; diagnosis: string; drug_id: string; co_drug_ids: string[];
   dose: string; cycle_start: string; next_visit: string; oncologist: string; consent_at: string | null;
+  summary_sent_at: string | null;
 };
 type ReportRow = {
   id: string; patient_id: string; created_at: string; source: "voz" | "texto"; engine: Report["engine"] | null;
@@ -66,12 +68,12 @@ type MessageRow = {
   id: string; patient_id: string; created_at: string; sender: Message["sender"]; body: string; report_id: string | null;
 };
 
-const PATIENT_COLUMNS = "id,name,age,sex,diagnosis,drug_id,co_drug_ids,dose,cycle_start,next_visit,oncologist,consent_at";
+const PATIENT_COLUMNS = "id,name,age,sex,diagnosis,drug_id,co_drug_ids,dose,cycle_start,next_visit,oncologist,consent_at,summary_sent_at";
 
 const toPatient = (r: PatientRow): Patient => ({
   id: r.id, name: r.name, age: r.age, sex: r.sex, diagnosis: r.diagnosis, drugId: r.drug_id,
   coDrugIds: r.co_drug_ids ?? [], dose: r.dose, cycleStart: r.cycle_start, nextVisit: r.next_visit,
-  oncologist: r.oncologist, consentAt: r.consent_at ?? undefined,
+  oncologist: r.oncologist, consentAt: r.consent_at ?? undefined, summarySentAt: r.summary_sent_at ?? undefined,
 });
 const toReport = (r: ReportRow): Report => ({
   id: r.id, patientId: r.patient_id, createdAt: r.created_at, source: r.source, engine: r.engine ?? undefined,
@@ -136,6 +138,9 @@ function supabaseDb(db: SupabaseClient): ProductDb {
     },
     async setConsent(patientId, at) {
       check(await db.from("prod_patients").update({ consent_at: at }).eq("id", patientId));
+    },
+    async setSummarySent(patientId, at) {
+      check(await db.from("prod_patients").update({ summary_sent_at: at }).eq("id", patientId));
     },
     async addReport(r) {
       const res = await db
@@ -221,6 +226,11 @@ function fileDb(file: string): ProductDb {
       update((d) => {
         const p = d.patients.find((x) => x.id === patientId);
         if (p) p.consentAt = at;
+      }),
+    setSummarySent: (patientId, at) =>
+      update((d) => {
+        const p = d.patients.find((x) => x.id === patientId);
+        if (p) p.summarySentAt = at;
       }),
     addReport: (r) =>
       update((d) => {
