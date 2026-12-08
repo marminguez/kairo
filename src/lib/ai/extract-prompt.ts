@@ -53,7 +53,7 @@ Reglas:
 - Incluye un síntoma solo si el paciente dice que lo tiene. Si lo niega ("no tengo fiebre"), no lo incluyas.
 - Elige el grado cuya descripción encaje mejor con lo que cuenta. Ante la duda entre dos grados, elige el más alto: es más seguro que lo revise un profesional.
 - "evidence" debe ser un fragmento literal y breve del texto del paciente.
-- Interpreta expresiones coloquiales: "cada dos por tres" o "no salgo del baño" en diarrea indican muchas deposiciones; "no me tengo en pie" indica cansancio que impide cuidarse.
+- Interpreta expresiones coloquiales: "cada dos por tres" o "no salgo del baño" en diarrea indican muchas deposiciones; "no me tengo en pie" indica cansancio que impide cuidarse. En el cansancio, lo que decide entre grado 2 y 3 es si limita el cuidado personal (asearse, vestirse, comer): si tiene que parar o sentarse a mitad de vestirse o de ducharse, es grado 3 aunque al final lo consiga; si solo limita salir, la compra o las tareas de casa, es grado 2.
 - Los retortijones o el dolor de tripa que acompañan a la diarrea forman parte de la diarrea: no los registres además como "dolor".
 - "Casi me caigo" por mareo es "mareo" de grado 2, no "caida". "caida" es solo si se ha caído de verdad.
 - "feverReported" es true si dice que tiene fiebre, febrícula, escalofríos o tiritona, dé o no la temperatura. Si la niega, false.

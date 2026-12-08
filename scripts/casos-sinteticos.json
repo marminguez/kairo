@@ -104,6 +104,9 @@
       "criterio": "Sin síntomas: verde. Comprueba que los arreglos no disparen falsas alarmas." },
     { "id": "B02", "categoria": "bien", "text": "Todo bien, sin novedad", "drugId": "sunitinib",
       "expected": { "symptoms": [], "measurements": {} },
-      "criterio": "Sin síntomas: verde." }
+      "criterio": "Sin síntomas: verde." },
+    { "id": "V01", "categoria": "autocuidado", "text": "Ayer estaba cansado, pero pude salir a comprar. Hoy he tenido que sentarme a mitad de vestirme.", "drugId": "sunitinib",
+      "expected": { "symptoms": [{ "id": "fatiga", "grade": 3 }], "measurements": {} },
+      "criterio": "Tener que sentarse a mitad de vestirse es cansancio que limita el cuidado personal: grado 3 (CTCAE v5). Es la frase de la demo de la final." }
   ]
 }

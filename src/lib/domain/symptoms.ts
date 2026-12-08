@@ -53,8 +53,8 @@ export const SYMPTOMS: Record<SymptomId, SymptomDef> = {
     patientWords: ["cansado", "cansada", "cansancio", "agotado", "agotada", "sin fuerzas", "fatiga", "no me tengo en pie", "hecho polvo", "hecha polvo", "reventado", "reventada"],
     grades: {
       1: "Se alivia descansando",
-      2: "No se alivia descansando y limita algunas tareas",
-      3: "Le impide cuidarse por sí mismo",
+      2: "No se alivia descansando y limita tareas como la compra, cocinar o la casa",
+      3: "No se alivia descansando y limita su cuidado personal: asearse, vestirse o comer (por ejemplo, tener que parar o sentarse a mitad de vestirse)",
     },
   },
   mano_pie: {
