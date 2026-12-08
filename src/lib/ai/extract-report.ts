@@ -1,5 +1,6 @@
 import "server-only";
 import { extractLocal } from "../domain/extract-local";
+import { raiseWithLocal } from "../domain/merge-grades";
 import { extractWithAI } from "./extract";
 
 export type ExtractResult = ReturnType<typeof extractLocal> & { engine: "ia" | "local" };
@@ -11,7 +12,9 @@ export type ExtractResult = ReturnType<typeof extractLocal> & { engine: "ia" | "
 export async function extractReport(text: string, drugId?: string): Promise<ExtractResult> {
   if (process.env.ANTHROPIC_API_KEY) {
     try {
-      return { ...(await extractWithAI(text, drugId)), engine: "ia" };
+      const ai = await extractWithAI(text, drugId);
+      // Red de seguridad: las reglas locales pueden subir un grado que la IA haya dado más bajo.
+      return { ...ai, symptoms: raiseWithLocal(ai.symptoms, extractLocal(text).symptoms), engine: "ia" };
     } catch (e) {
       console.error("[extract] La IA ha fallado, se usa el extractor local:", e instanceof Error ? e.message : e);
     }
