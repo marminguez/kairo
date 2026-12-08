@@ -85,7 +85,7 @@ export function NursePanel({
   const count = (pred: (s: PatientSummary) => boolean) => list.filter(pred).length;
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col md:h-screen md:min-h-0 md:overflow-hidden">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line bg-surface px-6 py-4">
         <Logo className="h-7 text-brand" />
         <span className="text-muted">
@@ -102,8 +102,8 @@ export function NursePanel({
 
       {list.length === 0 && empty}
 
-      <div className="grid flex-1 md:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
-        <ul aria-label="Pacientes por prioridad" className="flex flex-col gap-2 p-4">
+      <div className="grid flex-1 md:min-h-0 md:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
+        <ul aria-label="Pacientes por prioridad" className="flex flex-col gap-2 p-4 md:min-h-0 md:overflow-y-auto">
           {list.map((s) => (
             <li key={s.patient.id}>
               <PatientRow
@@ -259,7 +259,7 @@ function Detail({
   }
 
   return (
-    <aside className="flex flex-col gap-6 border-line bg-surface p-6 md:border-l">
+    <aside className="flex flex-col gap-6 border-line bg-surface p-6 md:min-h-0 md:overflow-y-auto md:overscroll-contain md:border-l">
       <div>
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-2xl font-bold">{s.patient.name}</h2>
