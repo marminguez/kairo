@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ClipboardList, Copy, RotateCcw, Send } from "lucide-react";
+import { Check, ClipboardList, Copy, FileJson, RotateCcw, Send } from "lucide-react";
 import type { SummaryResponse } from "@/app/api/summary/route";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand";
 import { DayStrip } from "@/components/day-strip";
 import { LevelPill, levelBg } from "@/components/level";
 import { DRUGS, regimenWithDose } from "@/lib/domain/drugs";
+import { patientToFhir } from "@/lib/fhir/export";
 import { sortForTriage, summarize, type PatientSummary } from "@/lib/domain/summary";
 import { SYMPTOMS } from "@/lib/domain/symptoms";
 import type { Message, Patient } from "@/lib/domain/types";
@@ -256,6 +257,24 @@ function Detail({
     }
   }
 
+  // HL7 FHIR R4: en el producto lo genera el servidor; en la demo, el navegador con los datos ficticios.
+  async function exportFhir() {
+    let blob: Blob;
+    if (producto) {
+      const res = await fetch(`/api/producto/pacientes/${s.patient.id}/fhir`, { cache: "no-store" });
+      if (!res.ok) return;
+      blob = await res.blob();
+    } else {
+      blob = new Blob([JSON.stringify(patientToFhir(s.patient, s.reports, messages), null, 2)], { type: "application/fhir+json" });
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `kairo-fhir-${s.patient.name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function copySummary() {
     if (!summary) return;
     try {
@@ -363,6 +382,12 @@ function Detail({
         <p className="mt-2 text-sm text-muted">
           Una barra por día, la última es hoy. Verde: bien. Ámbar: revisar. Rojo: atender. Discontinua: no registró.
         </p>
+        <button
+          onClick={exportFhir}
+          className="mt-2 flex items-center gap-1.5 text-sm font-bold text-brand underline-offset-4 hover:underline"
+        >
+          <FileJson className="size-4" aria-hidden /> Exportar para la historia clínica (HL7 FHIR)
+        </button>
       </section>
 
       <section>
